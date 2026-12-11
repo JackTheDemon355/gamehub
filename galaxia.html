@@ -38,96 +38,65 @@
   #back{position:absolute;bottom:14px;left:18px;z-index:5;color:var(--cyan);text-decoration:none;
     border:1px solid var(--cyan);padding:7px 14px;font-size:12px;letter-spacing:2px;border-radius:4px;}
   #back:hover{background:var(--cyan);color:#000;}
-  #touch{position:absolute;bottom:10px;left:0;right:0;display:none;justify-content:space-between;
-    padding:0 20px;pointer-events:none;z-index:4;}
-  #touch button{pointer-events:auto;width:70px;height:70px;border-radius:50%;font-size:22px;
-    background:rgba(0,255,242,.12);border:2px solid var(--cyan);color:var(--cyan);}
-  #fireBtn{background:rgba(255,47,208,.15);border-color:var(--magenta);color:var(--magenta);}
-  @media(max-width:900px){#touch{display:flex;}}
+  
+  
+  
+  @media(max-width:900px){}
 
   
-  #mobileCtrl{display:none;position:fixed;inset:0;pointer-events:none;z-index:50;}
-  #mobileCtrl.show{display:block;}
-  .mc-btn{position:absolute;pointer-events:auto;background:rgba(0,0,0,.45);
-    border-radius:50%;display:flex;align-items:center;justify-content:center;
-    font-size:22px;color:rgba(255,255,255,.8);border:2px solid rgba(255,255,255,.25);
-    -webkit-tap-highlight-color:transparent;user-select:none;}
-  .mc-btn:active{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.6);}
-  .mc-dpad{position:absolute;bottom:20px;left:18px;}
-  .mc-dpad .mc-btn{width:52px;height:52px;}
-  .mc-dpad #mcUp   {bottom:110px;left:54px;}
-  .mc-dpad #mcDown {bottom:4px;  left:54px;}
-  .mc-dpad #mcLeft {bottom:57px; left:0;}
-  .mc-dpad #mcRight{bottom:57px; left:108px;}
-  .mc-actions{position:absolute;bottom:20px;right:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
-  .mc-actions .mc-btn{width:56px;height:56px;}
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   #mcAction1{background:rgba(0,255,242,.18);border-color:rgba(0,255,242,.5);}
   #mcAction2{background:rgba(255,47,208,.18);border-color:rgba(255,47,208,.5);}
   #mcAction3{background:rgba(255,230,0,.18);border-color:rgba(255,230,0,.5);}
-  .mc-detect-msg{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);
-    font-family:Consolas,monospace;font-size:11px;letter-spacing:2px;color:rgba(0,255,242,.7);
-    pointer-events:none;opacity:0;transition:opacity .5s;}
+  
 
 
   /* Floating settings button */
-  #floatSettings{position:fixed;top:14px;right:60px;z-index:60;background:rgba(0,0,0,.6);
-    border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.6);padding:6px 12px;
-    font-family:Consolas,monospace;font-size:11px;letter-spacing:2px;border-radius:4px;cursor:pointer;}
-  #floatSettings:hover{border-color:var(--cyan,#00fff2);color:var(--cyan,#00fff2);}
-  #floatSettingsPanel{display:none;position:fixed;top:46px;right:14px;z-index:61;
-    background:rgba(5,5,20,.96);border:1px solid rgba(0,255,242,.2);border-radius:10px;
-    padding:16px;width:240px;font-family:Consolas,monospace;}
-  #floatSettingsPanel h3{font-size:11px;letter-spacing:4px;color:#00fff2;margin-bottom:12px;}
-  #floatSettingsPanel .fs-row{display:flex;justify-content:space-between;align-items:center;
-    padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);}
-  #floatSettingsPanel .fs-row:last-of-type{border:none;}
-  #floatSettingsPanel .fs-row span{font-size:10px;letter-spacing:2px;color:#b9c4cc;}
-  #floatSettingsPanel .pill{width:38px;height:20px;border-radius:10px;background:#222;
-    position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
-  #floatSettingsPanel .pill.on{background:#00fff2;}
-  #floatSettingsPanel .pill::after{content:"";position:absolute;left:2px;top:2px;width:16px;
-    height:16px;border-radius:50%;background:#fff;transition:left .2s;}
-  #floatSettingsPanel .pill.on::after{left:20px;}
-  #floatSettingsPanel button{width:100%;margin-top:10px;padding:8px;background:transparent;
-    border:1px solid #00fff2;color:#00fff2;font-family:Consolas,monospace;font-size:11px;
-    letter-spacing:2px;border-radius:4px;cursor:pointer;}
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
 
-  /* ── DPAD ── */
-  #ghDpad{position:fixed;inset:0;pointer-events:none;z-index:200;display:none;}
-  .gh-d{position:absolute;pointer-events:auto;width:58px;height:58px;border-radius:50%;
-    background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);
-    display:flex;align-items:center;justify-content:center;
-    font-size:20px;color:rgba(255,255,255,.8);
-    -webkit-tap-highlight-color:transparent;user-select:none;cursor:pointer;}
-  .gh-d:active{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6);}
-  #ghD-left {bottom:26px;left:14px;}
-  #ghD-right{bottom:26px;left:90px;}
-  #ghD-up   {bottom:96px;left:52px;}
-  #ghD-a1   {bottom:26px;right:14px;background:rgba(0,255,242,.18);border-color:rgba(0,255,242,.5);}
-  #ghD-a2   {bottom:96px;right:14px;background:rgba(255,47,208,.18);border-color:rgba(255,47,208,.5);}
+    
+  
+  
+  
+  
+  
+  
+  
   /* Settings icon */
-  #ghSettingsBtn{position:fixed;top:12px;right:12px;z-index:201;width:36px;height:36px;
-    border-radius:50%;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.2);
-    display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;
-    pointer-events:auto;-webkit-tap-highlight-color:transparent;}
-  #ghSettingsBtn:active{background:rgba(255,255,255,.15);}
-  #ghSettingsPanel{position:fixed;top:54px;right:10px;z-index:202;background:rgba(5,5,20,.97);
-    border:1px solid rgba(0,255,242,.2);border-radius:10px;padding:14px 16px;width:220px;
-    font-family:Consolas,monospace;display:none;}
-  #ghSettingsPanel h3{font-size:11px;letter-spacing:4px;color:#00fff2;margin-bottom:10px;}
-  #ghSettingsPanel .gsr{display:flex;justify-content:space-between;align-items:center;
-    padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:10px;letter-spacing:2px;color:#b9c4cc;}
-  #ghSettingsPanel .gsr:last-of-type{border:none;}
-  #ghSettingsPanel .pill{width:36px;height:20px;border-radius:10px;background:#222;
-    position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
-  #ghSettingsPanel .pill.on{background:#00fff2;}
-  #ghSettingsPanel .pill::after{content:"";position:absolute;left:2px;top:2px;width:16px;
-    height:16px;border-radius:50%;background:#fff;transition:left .2s;}
-  #ghSettingsPanel .pill.on::after{left:18px;}
-  #ghSettingsPanel .done-btn{width:100%;margin-top:10px;padding:7px;background:transparent;
-    border:1px solid #00fff2;color:#00fff2;font-family:Consolas,monospace;font-size:11px;
-    letter-spacing:2px;border-radius:4px;cursor:pointer;}
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
 </style>
 </head>
@@ -161,102 +130,61 @@
     <button class="gbtn" id="startBtn" style="margin-top:20px">▶ LAUNCH</button>
   </div>
 
-  <div id="touch">
-    <button id="tLeft">◀</button><button id="fireBtn">●</button><button id="tRight">▶</button>
-  </div>
+  
 </div>
 
 <script>
 // ── GAME HUB LOCK SYSTEM v3 ──────────────────────────────
 (function(){
-  var PASSWORDS=['gamehub234','oscarmccumstie','user13579'];
-
-  function isSchoolHours(){
-    var now=new Date();
-    var awstOffset=8*60*60*1000;
-    var awst=new Date(now.getTime()+awstOffset);
-    var day=awst.getUTCDay(); // 0=Sun,1=Mon,2=Tue,3=Wed,4=Thu,5=Fri,6=Sat
-    if(day===0||day===6)return false; // Weekend - never locked
-    var h=awst.getUTCHours(),m=awst.getUTCMinutes();
-    var totalMins=h*60+m;
-    return totalMins>=495&&totalMins<915; // 8:15am=495mins, 3:15pm=915mins
-  }
-
-  function getAWSTString(){
-    var now=new Date();
-    var awst=new Date(now.getTime()+8*60*60*1000);
-    var h=awst.getUTCHours(),m=awst.getUTCMinutes();
-    var ampm=h>=12?'PM':'AM';var h12=h%12||12;
-    var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    return days[awst.getUTCDay()]+' '+h12+':'+(m<10?'0':'')+m+' '+ampm+' AWST';
-  }
-
-  function checkLock(){
-    fetch('lock.json?nc='+Date.now())
-      .then(function(r){return r.json();})
-      .then(function(d){
-        if(d.locked===true){
-          showLockScreen(d.message||'Games are locked by admin.',false);
-        } else if(d.school_hours_lock===true&&isSchoolHours()){
-          showLockScreen(d.message||'Games are locked during school hours (8:15am\u20133:15pm AWST, Mon\u2013Fri).',true);
-        }
-      })
-      .catch(function(){
-        // Cannot reach lock.json (file:// protocol or no server) - do NOT lock
-        // Only lock if we can confirm school hours AND a lock is intended
-      });
-  }
-
-  function showLockScreen(msg,isTime){
-    var div=document.createElement('div');
-    div.id='lockScreen';
-    div.style.cssText='position:fixed;inset:0;background:#03030c;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;color:#00fff2;text-align:center;gap:14px;padding:24px;';
-    div.innerHTML=
-      '<div style="font-size:clamp(24px,6vw,48px);color:#ff003c;letter-spacing:6px;font-weight:bold;text-shadow:0 0 16px #ff003c">LOCKED \uD83D\uDD12</div>'+
-      '<div style="font-size:13px;letter-spacing:2px;color:#888;max-width:460px;line-height:1.7">'+msg+'</div>'+
-      (isTime?'<div style="font-size:11px;color:#39ff14;letter-spacing:2px">'+getAWSTString()+'</div>':'')+
-      '<div style="font-size:11px;color:#334;letter-spacing:2px;margin-top:6px">Hold <span style="color:#00fff2">SHIFT</span> then press any key \u00B7 Mobile: tap 3\xD7 quickly</div>';
-    document.body.appendChild(div);
-    document.body.style.overflow='hidden';
-    var shiftHeld=false;
-    function kd(e){
-      if(e.key==='Shift'){shiftHeld=true;return;}
-      if(shiftHeld){document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);promptPassword(div);}
-    }
-    function ku(e){if(e.key==='Shift')shiftHeld=false;}
-    document.addEventListener('keydown',kd);
-    document.addEventListener('keyup',ku);
-    var tapCount=0,lastTap=0;
-    div.addEventListener('click',function(){
-      var n=Date.now();if(n-lastTap>700)tapCount=0;lastTap=n;
-      if(++tapCount>=3){tapCount=0;promptPassword(div);}
+  // GAME HUB LOCK v4 — settings AND passwords come from lock.json (nothing hard-coded here)
+  var CFG={};
+  function norm(s){return String(s==null?'':s).trim().toLowerCase();}
+  function isSchoolHours(){var n=new Date(),a=new Date(n.getTime()+28800000),d=a.getUTCDay();if(d===0||d===6)return false;var m=a.getUTCHours()*60+a.getUTCMinutes();return m>=495&&m<915;}
+  function sha256(s){
+    if(!(window.crypto&&window.crypto.subtle&&window.TextEncoder))return Promise.resolve(null);
+    return window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
     });
   }
-
-  function promptPassword(lockDiv){
-    lockDiv.innerHTML=
-      '<div style="font-size:clamp(20px,5vw,36px);color:#ffe600;letter-spacing:6px;font-weight:bold;text-shadow:0 0 14px #ffe600">PASSWORD \uD83D\uDD11</div>'+
-      '<div style="font-size:11px;color:#667;letter-spacing:2px">Admin or user password (case insensitive)</div>'+
-      '<input id="lpi" type="password" autocomplete="off" spellcheck="false" style="background:rgba(0,0,0,.65);border:2px solid rgba(0,255,242,.4);color:#fff;padding:13px 20px;font-family:Consolas,monospace;font-size:20px;letter-spacing:6px;border-radius:6px;outline:none;width:280px;text-align:center;" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022">'+
-      '<button id="lpb" style="background:transparent;color:#00fff2;border:2px solid #00fff2;padding:11px 30px;font-family:Consolas,monospace;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer;margin-top:2px;">\u25BA UNLOCK</button>'+
-      '<div id="lpe" style="color:#ff003c;font-size:12px;letter-spacing:2px;min-height:18px;"></div>';
-    var inp=document.getElementById('lpi'),btn=document.getElementById('lpb'),err=document.getElementById('lpe');
-    inp.focus();
-    function attempt(){
-      var val=(inp.value||'').trim().toLowerCase();
-      if(PASSWORDS.map(function(p){return p.toLowerCase();}).indexOf(val)>=0){
-        lockDiv.remove();document.body.style.overflow='';
-      }else{
-        err.textContent='Incorrect password \u2014 try again';
-        inp.value='';inp.focus();
-        setTimeout(function(){err.textContent='';},2200);
-      }
-    }
-    btn.addEventListener('click',attempt);
-    inp.addEventListener('keydown',function(e){if(e.key==='Enter')attempt();});
+  function passwordOk(v){
+    v=norm(v);if(!v)return Promise.resolve(false);
+    if((CFG.passwords||[]).map(norm).indexOf(v)>=0)return Promise.resolve(true);
+    var hashes=(CFG.password_hashes||[]).map(norm);
+    if(!hashes.length)return Promise.resolve(false);
+    return sha256(v).then(function(h){return h!==null&&hashes.indexOf(h)>=0;});
   }
-
-  checkLock();
+  function check(){
+    fetch('lock.json?nc='+Date.now()).then(function(r){return r.json();}).then(function(d){
+      CFG=d||{};
+      if(CFG.locked===true||(CFG.school_hours_lock===true&&isSchoolHours()))showLock(CFG.message||'Locked.');
+    }).catch(function(){});
+  }
+  function showLock(msg){
+    var el=document.createElement('div');
+    el.style.cssText='position:fixed;inset:0;background:#03030c;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;color:#00fff2;text-align:center;gap:14px;padding:24px;';
+    el.innerHTML='<div style="font-size:clamp(26px,6vw,46px);color:#ff003c;letter-spacing:6px;font-weight:bold;text-shadow:0 0 16px #ff003c">LOCKED 🔒</div><div id="lkMsg" style="font-size:13px;color:#888;max-width:460px;line-height:1.7"></div><div style="font-size:11px;color:#334">Hold SHIFT + any key · or tap 3×</div>';
+    el.querySelector('#lkMsg').textContent=msg;
+    document.body.appendChild(el);document.body.style.overflow='hidden';
+    var sh=false;
+    function kd(e){if(e.key==='Shift'){sh=true;return;}if(sh){document.removeEventListener('keydown',kd);ask(el);}}
+    document.addEventListener('keydown',kd);
+    document.addEventListener('keyup',function(e){if(e.key==='Shift')sh=false;});
+    var t=0,tc=0;
+    el.addEventListener('click',function(){var n=Date.now();if(n-t>700)tc=0;t=n;if(++tc>=3){tc=0;ask(el);}});
+  }
+  function ask(el){
+    el.innerHTML='<div style="font-size:clamp(22px,5vw,34px);color:#ffe600;letter-spacing:6px;font-weight:bold">PASSWORD 🔑</div><input id="lpi" type="password" autocomplete="off" spellcheck="false" style="background:rgba(0,0,0,.65);border:2px solid rgba(0,255,242,.4);color:#fff;padding:13px 20px;font-family:Consolas,monospace;font-size:20px;letter-spacing:6px;border-radius:6px;outline:none;width:280px;max-width:90vw;text-align:center;" placeholder="••••••••"><button id="lpb" style="background:transparent;color:#00fff2;border:2px solid #00fff2;padding:11px 28px;font-family:Consolas,monospace;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer;margin-top:4px;">▶ UNLOCK</button><div id="lpe" style="color:#ff003c;font-size:12px;min-height:18px;"></div>';
+    var i=el.querySelector('#lpi'),b=el.querySelector('#lpb'),e=el.querySelector('#lpe');i.focus();
+    function go(){
+      passwordOk(i.value).then(function(good){
+        if(good){el.remove();document.body.style.overflow='';}
+        else{e.textContent='Incorrect';i.value='';i.focus();setTimeout(function(){e.textContent='';},2200);}
+      });
+    }
+    b.addEventListener('click',go);
+    i.addEventListener('keydown',function(ev){if(ev.key==='Enter')go();});
+  }
+  check();
 })();
 // ── END LOCK SYSTEM ──────────────────────────────────────
 
@@ -292,10 +220,6 @@ addEventListener('keyup',e=>{
   if(e.key===' ')keys.Fire=false;
   if(e.key==='Shift')keys.Bomb=false;
 });
-function bindT(id,k){const el=document.getElementById(id);
-  el.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});
-  el.addEventListener('touchend',e=>{e.preventDefault();keys[k]=false;});}
-bindT('tLeft','ArrowLeft');bindT('tRight','ArrowRight');bindT('fireBtn','Fire');
 
 // Stars
 let stars=[];
@@ -604,195 +528,19 @@ requestAnimationFrame(loop);
 })();
 </script>
 
-// ── MOBILE CONTROLS ──
-(function(){
-  var isMobile=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-  var cfg={mobile:isMobile};
-  try{var s=JSON.parse(localStorage.getItem('gh_mob_'+location.pathname.split('/').pop())||'{}');if(typeof s.mobile==='boolean')cfg.mobile=s.mobile;}catch(e){}
-
-  function saveM(){try{localStorage.setItem('gh_mob_'+location.pathname.split('/').pop(),JSON.stringify(cfg));}catch(e){}}
-
-  // Expose toggle for settings panels
-  window.ghMobileEnabled=function(){return cfg.mobile;};
-  window.ghToggleMobile=function(on){cfg.mobile=on;saveM();applyMobile();};
-
-  function applyMobile(){
-    var el=document.getElementById('mobileCtrl');
-    if(!el)return;
-    if(cfg.mobile){el.classList.add('show');}
-    else{el.classList.remove('show');}
-  }
-
-  // Build control overlay once DOM is ready
-  function buildOverlay(){
-    if(document.getElementById('mobileCtrl'))return;
-    var div=document.createElement('div');div.id='mobileCtrl';
-    div.innerHTML=
-      '<div class="mc-dpad">'+
-        '<div class="mc-btn" id="mcUp">▲</div>'+
-        '<div class="mc-btn" id="mcDown">▼</div>'+
-        '<div class="mc-btn" id="mcLeft">◀</div>'+
-        '<div class="mc-btn" id="mcRight">▶</div>'+
-      '</div>'+
-      '<div class="mc-actions">'+
-        '<div class="mc-btn" id="mcAction1">🅰</div>'+
-        '<div class="mc-btn" id="mcAction2">🅱</div>'+
-        '<div class="mc-btn" id="mcAction3">✕</div>'+
-      '</div>';
-    document.body.appendChild(div);
-    applyMobile();
-
-    // Wire touch → key events
-    function touch(id,downKey,upKey){
-      var el=document.getElementById(id);if(!el)return;
-      function dn(e){e.preventDefault();if(downKey)document.dispatchEvent(new KeyboardEvent('keydown',{key:downKey,bubbles:true}));if(window.ghMcTap)window.ghMcTap(id);}
-      function up(e){e.preventDefault();if(upKey!==undefined)document.dispatchEvent(new KeyboardEvent('keyup',{key:upKey!==null?upKey:downKey,bubbles:true}));}
-      el.addEventListener('touchstart',dn,{passive:false});
-      el.addEventListener('touchend',up,{passive:false});
-      el.addEventListener('mousedown',dn);el.addEventListener('mouseup',up);
-    }
-    touch('mcUp','ArrowUp','ArrowUp');
-    touch('mcDown','ArrowDown','ArrowDown');
-    touch('mcLeft','ArrowLeft','ArrowLeft');
-    touch('mcRight','ArrowRight','ArrowRight');
-    // Action buttons — game overrides via window.ghMcTap(id)
-    touch('mcAction1',' ',' ');   // default: Space = fire/jump
-    touch('mcAction2','r','r');    // default: r = reload/restart
-    touch('mcAction3','Escape',null); // default: Esc = pause
-  }
-
-  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',buildOverlay);}
-  else{buildOverlay();}
-})();
 
 
   <!-- Floating settings -->
-  <button id="floatSettings" onclick="document.getElementById('floatSettingsPanel').style.display=document.getElementById('floatSettingsPanel').style.display==='block'?'none':'block'">⚙</button>
-  <div id="floatSettingsPanel">
-    <h3>⚙ SETTINGS</h3>
-    <div class="fs-row"><span>MOBILE CONTROLS</span><div class="pill" id="t-mobile" onclick="(function(){var on=!window.ghMobileEnabled();window.ghToggleMobile(on);document.getElementById('t-mobile').classList.toggle('on',on);})()"></div></div>
-    <div class="fs-row"><span>NEON GLOW</span><div class="pill on" id="fsGlow" onclick="(function(){var p=document.getElementById('fsGlow');p.classList.toggle('on');})()"></div></div>
-    <button onclick="document.getElementById('floatSettingsPanel').style.display='none'">✓ DONE</button>
-  </div>
-  <script>
-  // Init float settings mobile pill
-  (function(){setTimeout(function(){var p=document.getElementById('t-mobile');if(p&&window.ghMobileEnabled)p.classList.toggle('on',window.ghMobileEnabled());},200);})();
-  </script>
+  
+  
+  
 
 
-<script>
 
-// ── MOBILE CONTROLS MODULE ──────────────────────────────
-// ── GH MOBILE MODULE v2 (dpad + drag) ─────────────────────────────
-window.GHMobile=(function(){
-  var isMobileDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-  var _mode='off';
-  try{
-    var s=localStorage.getItem('gh_mobile_mode');
-    if(s==='dpad'||s==='drag'||s==='off')_mode=s;
-    else _mode=isMobileDevice?'dpad':'off';
-  }catch(e){_mode=isMobileDevice?'dpad':'off';}
-  function save(){try{localStorage.setItem('gh_mobile_mode',_mode);}catch(e){}}
-  function apply(){
-    var dpad=document.getElementById('ghDpad');
-    if(dpad)dpad.style.display=(_mode==='dpad')?'block':'none';
-    ['off','dpad','drag'].forEach(function(m){
-      var el=document.getElementById('ghMode-'+m);
-      if(el)el.classList.toggle('active',m===_mode);
-    });
-  }
-  var dragState={active:false,sx:0,sy:0};
-  var THRESH=30;
-  function startDrag(e){if(_mode!=='drag')return;var t=e.touches?e.touches[0]:e;dragState={active:true,sx:t.clientX,sy:t.clientY};}
-  function moveDrag(e){
-    if(!dragState.active||_mode!=='drag')return;
-    e.preventDefault();
-    var t=e.touches?e.touches[0]:e;
-    var dx=t.clientX-dragState.sx,dy=t.clientY-dragState.sy;
-    if(Math.abs(dx)<THRESH&&Math.abs(dy)<THRESH)return;
-    var key=Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp');
-    document.dispatchEvent(new KeyboardEvent('keydown',{key:key,bubbles:true}));
-    setTimeout(function(){document.dispatchEvent(new KeyboardEvent('keyup',{key:key,bubbles:true}));},80);
-    dragState.sx=t.clientX;dragState.sy=t.clientY;
-  }
-  function endDrag(){dragState.active=false;}
-  function tapFire(e){
-    if(_mode!=='drag')return;
-    var x=e.touches?e.touches[0].clientX:e.clientX;
-    if(x>window.innerWidth*0.65){
-      e.preventDefault();
-      document.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));
-      setTimeout(function(){document.dispatchEvent(new KeyboardEvent('keyup',{key:' ',bubbles:true}));},80);
-    }
-  }
-  function initDrag(){
-    var el=document.querySelector('canvas')||document.body;
-    el.addEventListener('touchstart',startDrag,{passive:false});
-    el.addEventListener('touchmove',moveDrag,{passive:false});
-    el.addEventListener('touchend',endDrag,{passive:true});
-    el.addEventListener('touchstart',tapFire,{passive:false});
-  }
-  return{
-    mode:function(){return _mode;},
-    enabled:function(){return _mode!=='off';},
-    setMode:function(m){_mode=m;save();apply();},
-    toggle:function(){_mode=_mode==='off'?'dpad':_mode==='dpad'?'drag':'off';save();apply();},
-    init:function(){apply();initDrag();}
-  };
-})();
-window.ghMobileEnabled=function(){return window.GHMobile.enabled();};
-window.ghToggleMobile=function(v){if(v===true)window.GHMobile.setMode('dpad');else if(v===false)window.GHMobile.setMode('off');else window.GHMobile.toggle();};
-// ── END MOBILE MODULE ──────────────────────────────────────────────
 
-</script>
-<div id="ghDpad">
-  <div class="gh-d" id="ghD-left">◀</div>
-  <div class="gh-d" id="ghD-right">▶</div>
-  <div class="gh-d" id="ghD-up">🔥</div>
-  <div class="gh-d" id="ghD-a1">💣</div>
-</div>
-<div id="ghSettingsBtn" onclick="ghToggleSettingsPanel()">⚙</div>
-<div id="ghSettingsPanel">
-  <h3>⚙ SETTINGS</h3>
-  <div class="gsr"><span>MOBILE CONTROLS</span>
-    <div class="pill" id="t-mobile" onclick="(function(){GHMobile.toggle();})()"></div>
-  </div>
-  <button class="done-btn" onclick="ghToggleSettingsPanel()">✓ DONE</button>
-</div>
 
-<script>
 
-// ── DPAD WIRING ──
-(function(){
-  function bindD(id, downKey, upKey){
-    var el=document.getElementById(id);
-    if(!el)return;
-    var uk=upKey!==undefined?upKey:downKey;
-    el.addEventListener('touchstart',function(e){e.preventDefault();
-      document.dispatchEvent(new KeyboardEvent('keydown',{key:downKey,bubbles:true}));
-    },{passive:false});
-    el.addEventListener('touchend',function(e){e.preventDefault();
-      if(uk)document.dispatchEvent(new KeyboardEvent('keyup',{key:uk,bubbles:true}));
-    },{passive:false});
-    el.addEventListener('mousedown',function(e){
-      document.dispatchEvent(new KeyboardEvent('keydown',{key:downKey,bubbles:true}));
-    });
-    el.addEventListener('mouseup',function(e){
-      if(uk)document.dispatchEvent(new KeyboardEvent('keyup',{key:uk,bubbles:true}));
-    });
-  }
-  bindD('ghD-left', 'ArrowLeft', 'ArrowLeft');
-  bindD('ghD-right', 'ArrowRight', 'ArrowRight');
-  bindD('ghD-up', '  ', '  ');
-  bindD('ghD-a1', 'Shift', 'Shift');
-  GHMobile.init();
-})();
-window.ghToggleSettingsPanel=function(){
-  var p=document.getElementById('ghSettingsPanel');
-  if(p)p.style.display=p.style.display==='block'?'none':'block';
-};
-// ── END DPAD ──
 
-</script>
+
 </body>
 </html>
