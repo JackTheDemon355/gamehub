@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="icon" href="https://raw.githubusercontent.com/JackTheDemon355/gamehub/refs/heads/main/favicon.ico" type="image/x-icon">
+<link rel="shortcut icon" href="https://uploads.onecompiler.io/44md3ywr8/1790746237660/favicon%20(1).ico" type="image/x-icon">
+<title>STATUS — GAME HUB</title>
+<style>
+:root{--bg:#03030c;--cy:#00fff2;--ye:#ffe600;--gr:#39ff14;--re:#ff003c;--ma:#ff2fd0;--su:#b9c4cc;--or:#ff6a00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#fff;font:14px/1.55 Consolas,'Courier New',monospace;background-image:radial-gradient(ellipse at 20% 0,#0a0a2e,transparent 55%),radial-gradient(ellipse at 90% 100%,#0a001a,transparent 55%);min-height:100vh}
+#back{position:fixed;top:12px;left:12px;z-index:50;color:var(--cy);text-decoration:none;border:1px solid var(--cy);padding:7px 14px;font-size:11px;letter-spacing:2px;border-radius:4px;background:rgba(0,0,0,.7)}
+#wrap{max-width:900px;margin:0 auto;padding:64px 16px 70px}
+h1{font-size:clamp(24px,5vw,38px);letter-spacing:8px;color:var(--cy);text-shadow:0 0 14px rgba(0,255,242,.4);text-align:center}
+.sub{text-align:center;color:var(--ma);letter-spacing:4px;font-size:11px;margin:4px 0 18px}
+#banner{border-radius:12px;padding:16px 18px;margin:0 0 16px;border:2px solid;text-align:center;font-size:18px;letter-spacing:3px}
+#banner.ok{color:var(--gr);border-color:var(--gr);background:rgba(57,255,20,.07)}#banner.warn{color:var(--ye);border-color:var(--ye);background:rgba(255,230,0,.07)}#banner.fail{color:var(--re);border-color:var(--re);background:rgba(255,0,60,.08)}#banner.run{color:var(--cy);border-color:var(--cy)}
+#banner small{display:block;font-size:12px;letter-spacing:1px;color:var(--su);margin-top:4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 16px}
+button{font:inherit;cursor:pointer;background:transparent;color:var(--cy);border:1px solid var(--cy);padding:7px 14px;border-radius:5px;letter-spacing:1px}button:hover:not(:disabled){background:var(--cy);color:#000}button:disabled{opacity:.4;cursor:not-allowed}
+.card{background:rgba(255,255,255,.03);border:1px solid rgba(0,255,242,.15);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.card h2{font-size:12px;letter-spacing:3px;color:var(--ye);margin-bottom:6px}.card .gdesc{font-size:11px;color:var(--su);margin-bottom:6px}
+.t{display:grid;grid-template-columns:26px 1fr auto;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}
+.t .i{font-size:16px;text-align:center}.t .n{font-weight:bold}.t .d{grid-column:2;font-size:12px;color:var(--su);word-break:break-word}.t .m{font-size:10px;color:#667;text-align:right;white-space:nowrap}
+.t.ok .i{color:var(--gr)}.t.warn .i{color:var(--ye)}.t.fail .i{color:var(--re)}.t.fail .d{color:#ff9aab}.t.warn .d{color:#ffe98a}.t.skip .i,.t.idle .i{color:#667}.t.run .i{color:var(--cy)}
+.t button{font-size:10px;padding:3px 9px}
+.mini{font-size:11px;color:var(--su)}
+</style></head>
+<body>
+<a id="back" href="index.html">◄ HUB</a>
+<div id="wrap">
+  <h1>SYSTEM STATUS</h1><div class="sub">IS EVERYTHING WORKING? TEST IT HERE</div>
+  <div id="banner" class="run">RUNNING TESTS…<small>this takes a few seconds</small></div>
+  <div class="bar"><button id="runAll">↻ RUN ALL TESTS</button><button id="deep">🔬 DEEP CHECK (are all pages the newest version?)</button><button id="copy">📋 COPY REPORT</button></div>
+  <div id="groups"></div>
+  <p class="mini" style="text-align:center">Nothing private is shown here. The security tests behave like a stranger on the internet: they try to read private data and must be refused.</p>
+</div>
+<script>
+(function(){
+'use strict';
+var SB='https://rxdkdylcfspmiljicwdd.supabase.co';
+var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4ZGtkeWxjZnNwbWlsamljd2RkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzNjQxMDAsImV4cCI6MjEwNTk0MDEwMH0.ifhyyUye28DlGEOcScRDz5lpFW_1soXjzPaS1PrMxmU';
+var AH={apikey:KEY,Authorization:'Bearer '+KEY};
+var $=function(i){return document.getElementById(i);};
+var OK=function(d){return {s:'ok',d:d};},WARN=function(d){return {s:'warn',d:d};},FAIL=function(d){return {s:'fail',d:d};},SKIP=function(d){return {s:'skip',d:d};};
+
+/* ---------- network helper: never throws on HTTP errors, always reports ---------- */
+function req(url,o){
+  o=o||{};var ctrl=new AbortController(),t=setTimeout(function(){ctrl.abort();},o.timeout||12000),t0=Date.now();
+  return fetch(url,{method:o.method||'GET',headers:o.headers,body:o.body,cache:'no-store',mode:o.mode,signal:ctrl.signal}).then(function(r){
+    clearTimeout(t);
+    if(o.mode==='no-cors')return {status:0,ok:true,opaque:true,ms:Date.now()-t0};
+    return r.text().then(function(txt){var j=null;try{j=JSON.parse(txt);}catch(e){}return {status:r.status,ok:r.ok,text:txt,json:j,ms:Date.now()-t0,headers:r.headers};});
+  }).catch(function(e){clearTimeout(t);var x=new Error(e&&e.name==='AbortError'?'timed out after '+((o.timeout||12000)/1000)+'s':'could not connect (offline, blocked by a school filter / ad-blocker, or CORS)');x.net=true;throw x;});
+}
+function denied(r){return r.status===401||r.status===403||(r.json&&(r.json.code==='42501'||/permission denied/i.test(r.json.message||'')));}
+function missing(r){return r.status===404||(r.json&&/PGRST20[0-9]|does not exist|could not find/i.test((r.json.code||'')+(r.json.message||'')));}
+function session(){try{var raw=localStorage.getItem('sb-rxdkdylcfspmiljicwdd-auth-token');if(!raw)return null;var j=JSON.parse(raw),s=(j&&j.currentSession)||j;if(!s||!s.access_token||!s.user)return null;if(s.expires_at&&s.expires_at*1000<Date.now())return {expired:true};return s;}catch(e){return null;}}
+var VERSION=null,GAMES=null;
+function loadVersion(){return VERSION!==null?Promise.resolve(VERSION):req('version.json?_='+Date.now()).then(function(r){VERSION=(r.ok&&r.json)?r.json:{};return VERSION;}).catch(function(){VERSION={};return VERSION;});}
+function loadGames(){return GAMES!==null?Promise.resolve(GAMES):req('games.json?_='+Date.now()).then(function(r){GAMES=(r.ok&&Array.isArray(r.json))?r.json:[];return GAMES;}).catch(function(){GAMES=[];return GAMES;});}
+function pageList(){return Promise.all([loadVersion(),loadGames()]).then(function(a){var p=(a[0].pages&&a[0].pages.length)?a[0].pages.slice():[];a[1].forEach(function(g){if(g.file&&p.indexOf(g.file)<0)p.push(g.file);});['index.html','login.html','pro.html','contact.html','staff.html','changelog.html','unsubscribe.html','status.html','archive/pong.html'].forEach(function(f){if(p.indexOf(f)<0)p.push(f);});return p;});}
+function poolMap(items,n,fn){var i=0,out=new Array(items.length);return Promise.all(Array.apply(null,Array(Math.min(n,items.length||1))).map(function(){return (function nx(){if(i>=items.length)return Promise.resolve();var k=i++;return fn(items[k]).then(function(v){out[k]=v;return nx();});})();})).then(function(){return out;});}
+
+/* ======================== THE TESTS ======================== */
+var GROUPS=[
+ {id:'browser',title:'🖥 YOUR BROWSER',desc:'What the games need from the device you are using right now.',tests:[
+  {id:'ls',name:'Saved data (localStorage) — write & read back',run:function(){try{var k='gh_status_probe_'+Date.now();localStorage.setItem(k,'abc123');var v=localStorage.getItem(k);localStorage.removeItem(k);return v==='abc123'?OK('Reading and writing saved data works.'):FAIL('Wrote a value but could not read it back — game saves will not work.');}catch(e){return FAIL('Blocked: '+e.message+'. Private/incognito mode or strict settings stop games saving high scores.');}}},
+  {id:'lsdata',name:'Saved data — read the game data stored in THIS browser',run:function(){try{var keys=[],bad=[],bytes=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k)||'';keys.push(k);bytes+=k.length+v.length;if(/^\s*[\[{]/.test(v)&&!/^sb-/.test(k)){try{JSON.parse(v);}catch(e){bad.push(k);}}}
+    var mine=keys.filter(function(k){return !/^sb-/.test(k);});
+    if(bad.length)return WARN(keys.length+' items ('+Math.round(bytes/1024)+' KB). These look corrupted: '+bad.join(', ')+'. A game may fail to load its save.');
+    return OK(keys.length+' items stored ('+Math.round(bytes/1024*10)/10+' KB), '+mine.length+' game/site items, all readable. '+(keys.some(function(k){return /^sb-/.test(k);})?'You are signed in on this browser.':'Not signed in.'));}catch(e){return FAIL('Cannot read saved data: '+e.message);}}},
+  {id:'ss',name:'Session storage',run:function(){try{sessionStorage.setItem('gh_probe','1');var ok=sessionStorage.getItem('gh_probe')==='1';sessionStorage.removeItem('gh_probe');return ok?OK('Works.'):FAIL('Could not read back.');}catch(e){return FAIL('Blocked: '+e.message);}}},
+  {id:'canvas',name:'Canvas drawing (all games)',run:function(){try{var c=document.createElement('canvas');c.width=c.height=4;var x=c.getContext('2d');if(!x)return FAIL('Canvas 2D is unavailable — games cannot draw.');x.fillStyle='#ff0000';x.fillRect(0,0,4,4);return x.getImageData(0,0,1,1).data[0]===255?OK('Drawing works.'):WARN('Canvas exists but did not draw correctly (a privacy setting may be scrambling it).');}catch(e){return FAIL(e.message);}}},
+  {id:'audio',name:'Sound (Web Audio)',run:function(){var A=window.AudioContext||window.webkitAudioContext;if(!A)return WARN('No Web Audio — games will be silent.');try{var c=new A();var st=c.state;if(c.close)c.close();return OK('Available (starts '+st+' until you click, which is normal).');}catch(e){return WARN('Could not start: '+e.message);}}},
+  {id:'crypto',name:'Password hashing (lock screen)',run:function(){if(!(window.crypto&&crypto.subtle))return FAIL('crypto.subtle missing — the lock-screen passwords cannot be checked. (Needs https.)');return crypto.subtle.digest('SHA-256',new TextEncoder().encode('abc')).then(function(b){var h=Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');return h.indexOf('ba7816bf')===0?OK('SHA-256 works.'):FAIL('Hash came out wrong.');});}},
+  {id:'time',name:'School-hours lock — what it decides right now',run:function(){var a=new Date(Date.now()+8*3600000),d=a.getUTCDay(),m=a.getUTCHours()*60+a.getUTCMinutes(),inHours=d!==0&&d!==6&&m>=495&&m<915,hh=('0'+a.getUTCHours()).slice(-2)+':'+('0'+a.getUTCMinutes()).slice(-2);return OK('Perth time is '+hh+' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]+'). School-hours window: '+(inHours?'INSIDE (games lock if lock.json has school_hours_lock on)':'outside (games open)')+'.');}},
+  {id:'track',name:'Analytics privacy setting',run:function(){var dnt=navigator.doNotTrack==='1'||window.doNotTrack==='1';var opt=false;try{opt=localStorage.getItem('gh_noanalytics')==='1';}catch(e){}return OK(dnt?'Your browser sends Do-Not-Track — no analytics are sent.':opt?'You opted out — no analytics are sent.':'Anonymous visit counting is on (no cookies, no personal data).');}}
+ ]},
+ {id:'site',title:'📁 SITE FILES (GitHub)',desc:'Are the files you uploaded actually live, and are they the newest versions?',tests:[
+  {id:'lock',name:'lock.json',run:function(){return req('lock.json?_='+Date.now()).then(function(r){if(!r.ok)return FAIL('lock.json not found (HTTP '+r.status+'). Upload it to GitHub.');if(!r.json)return FAIL('lock.json is not valid JSON — the lock screen will not work.');var j=r.json,n=(j.password_hashes||[]).length+(j.passwords||[]).length;if(/gamehub234|oscarmccumstie|user13579/i.test(r.text))return WARN('lock.json contains plain-text passwords that were used before. Use the staff panel\'s Lock tool to make hashed ones.');return n?OK('Valid. Locked now: '+(j.locked?'YES':'no')+' · school-hours lock: '+(j.school_hours_lock?'on':'off')+' · '+n+' password(s) set.'):WARN('Valid, but NO passwords set — nobody can unlock the lock screen.');});}},
+  {id:'games',name:'games.json (list of games)',run:function(){return loadGames().then(function(g){return g.length?OK(g.length+' games listed.'):FAIL('games.json is missing or not a list — newsletter and staff game-switches need it.');});}},
+  {id:'pages',name:'Every page exists on GitHub',run:function(){return pageList().then(function(list){return poolMap(list,6,function(p){return req(p+'?_='+Date.now(),{method:'HEAD',timeout:10000}).then(function(r){return {p:p,st:r.status};}).catch(function(){return {p:p,st:0};});}).then(function(res){var miss=res.filter(function(x){return x.st!==200;});return miss.length?FAIL((res.length-miss.length)+'/'+res.length+' present. MISSING on GitHub: '+miss.map(function(x){return x.p+(x.st?' ('+x.st+')':'');}).join(', ')+'.'):OK('All '+res.length+' pages are live.');});});}},
+  {id:'stamp',name:'Latest-version check (needs the Deep check button)',run:function(){return DEEP.ran?DEEP.result:SKIP('Press "DEEP CHECK" — it opens every page and compares its version to the newest one.');}},
+  {id:'sitewide',name:'sitewide.js (banner / maintenance / analytics)',run:function(){return req('sitewide.js?_='+Date.now()).then(function(r){return r.ok&&/GHSite/.test(r.text||'')?OK('Loaded ('+Math.round((r.text||'').length/1024)+' KB).'):FAIL('sitewide.js missing or wrong (HTTP '+r.status+') — banner, maintenance mode and analytics will not work.');});}},
+  {id:'fav',name:'favicon.ico',run:function(){return req('favicon.ico?_='+Date.now(),{method:'HEAD'}).then(function(r){var len=r.headers&&r.headers.get('content-length');return r.ok?(len&&+len>150000?WARN('Present but large ('+Math.round(+len/1024)+' KB) — it slows every page. Upload the small one.'):OK('Present.')):FAIL('Missing (HTTP '+r.status+').');});}},
+  {id:'archive',name:'Archive: classic Pong',run:function(){return req('archive/pong.html',{method:'HEAD'}).then(function(r){return r.ok?OK('archive/pong.html is live.'):WARN('archive/pong.html not found (HTTP '+r.status+'). Folder names are case-sensitive: it must be lowercase "archive".');});}},
+  {id:'google',name:'Google verification file',run:function(){return req('google9be2bae2c0a345cd.html',{method:'HEAD'}).then(function(r){return r.ok?OK('Present.'):WARN('Not found (HTTP '+r.status+').');});}}
+ ]},
+ {id:'backend',title:'☁ BACKEND (Supabase)',desc:'Database, accounts, newsletter, payments, downloads and the staff portal.',tests:[
+  {id:'db',name:'Database reachable',run:function(){return req(SB+'/rest/v1/site_settings?select=key&limit=1',{headers:AH}).then(function(r){if(r.ok)return OK('Reachable ('+r.ms+' ms).');if(missing(r))return FAIL('Reachable but the tables are missing — run supabase_setup.sql in the Supabase SQL Editor.');return FAIL('HTTP '+r.status+': '+((r.json&&r.json.message)||'unknown'));});}},
+  {id:'auth',name:'Login service (Google / Discord / email)',run:function(){return req(SB+'/auth/v1/health',{headers:AH}).then(function(r){return r.ok?OK('Running'+(r.json&&r.json.version?' (v'+r.json.version+')':'')+'.'):FAIL('HTTP '+r.status);});}},
+  {id:'me',name:'You (signed-in check)',run:function(){var s=session();if(!s)return SKIP('Not signed in on this browser.');if(s.expired)return WARN('Your login expired. Open the Account page to refresh it.');return req(SB+'/rest/v1/profiles?select=email,is_pro&id=eq.'+encodeURIComponent(s.user.id),{headers:{apikey:KEY,Authorization:'Bearer '+s.access_token}}).then(function(r){if(!r.ok)return FAIL('Could not read your profile (HTTP '+r.status+').');var p=r.json&&r.json[0];return p?OK('Signed in. Profile found. Pro: '+(p.is_pro?'YES ⭐':'no')+'.'):WARN('Signed in but you have no profile row (run supabase_setup.sql; sign out and in again).');});}},
+  {id:'news',name:'Newsletter sign-up works',run:function(){return req(SB+'/rest/v1/rpc/subscribe_newsletter',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AH),body:JSON.stringify({p_email:'not-an-email'})}).then(function(r){if(r.ok&&r.json==='invalid')return OK('The sign-up function is installed and rejecting bad emails (nothing was saved).');if(missing(r))return FAIL('Sign-up function missing — run supabase_setup.sql.');return FAIL('Unexpected answer: HTTP '+r.status+' '+(r.text||'').slice(0,100));});}},
+  {id:'unsub',name:'Unsubscribe works',run:function(){return req(SB+'/rest/v1/rpc/unsubscribe_by_token',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AH),body:JSON.stringify({p_token:'00000000-0000-4000-8000-000000000000'})}).then(function(r){if(r.ok&&r.json==='already')return OK('Installed (test used a fake token, nobody was changed).');if(missing(r))return FAIL('Missing — run supabase_setup.sql.');return FAIL('HTTP '+r.status+' '+(r.text||'').slice(0,100));});}},
+  {id:'ana',name:'Analytics collector',run:function(){return req(SB+'/rest/v1/rpc/log_event',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AH),body:JSON.stringify({p_kind:'status_probe'})}).then(function(r){if(r.status===204||r.status===200)return OK('Installed (the probe uses an ignored type, so nothing was stored).');if(missing(r))return FAIL('Missing — run the v4 supabase_setup.sql.');return FAIL('HTTP '+r.status+' '+(r.text||'').slice(0,100));});}},
+  {id:'sitesettings',name:'Site settings (banner / maintenance)',run:function(){return req(SB+'/rest/v1/site_settings?select=key,value',{headers:AH}).then(function(r){if(!r.ok)return missing(r)?FAIL('Table missing — run supabase_setup.sql.'):FAIL('HTTP '+r.status);var S={};(r.json||[]).forEach(function(x){S[x.key]=x.value;});var on=[];if(S.banner&&S.banner.msg&&S.banner.on!==false)on.push('banner');if(S.maintenance&&S.maintenance.on)on.push('MAINTENANCE');if(S.lock&&S.lock.on)on.push('LOCK');if(S.disabled_games&&S.disabled_games.length)on.push(S.disabled_games.length+' game(s) switched off');return OK('Readable. Currently active: '+(on.length?on.join(', '):'nothing')+'.');});}},
+  {id:'staff',name:'Staff portal server',run:function(){return req(SB+'/functions/v1/staff-admin',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AH),body:JSON.stringify({action:'ping'})}).then(function(r){if(r.status===401)return OK('Running and refusing strangers (as it should).');if(r.status===404)return FAIL('NOT DEPLOYED — create the staff-admin Edge Function and paste staffadmin.ts.');return WARN('HTTP '+r.status+' '+(r.text||'').slice(0,100));});}},
+  {id:'dl',name:'Pro downloads server',run:function(){return req(SB+'/functions/v1/get-download',{headers:AH}).then(function(r){if(r.status===404)return FAIL('NOT DEPLOYED — create the get-download Edge Function.');if(!r.json||!r.json.platforms)return WARN('HTTP '+r.status);var p=r.json.platforms,off=Object.keys(p).filter(function(k){return !p[k];});return off.length?WARN('Running, but these download links are not set as secrets yet: '+off.join(', ')+'.'):OK('Running. All 4 download links are configured (Windows, Mac, AppImage, DEB).');});}},
+  {id:'hook',name:'Stripe webhook',run:function(){return req(SB+'/functions/v1/stripe-webhook').then(function(r){if(r.status===401)return FAIL('Supabase is rejecting Stripe because "Verify JWT" is ON. Turn it OFF in the stripe-webhook function settings.');if(r.status===404)return FAIL('NOT DEPLOYED.');var j=r.json;if(!j)return WARN('HTTP '+r.status);var bad=[];if(!j.secrets||!j.secrets.STRIPE_SECRET_KEY)bad.push('STRIPE_SECRET_KEY missing');if(!j.secrets||!j.secrets.STRIPE_WEBHOOK_SECRET)bad.push('STRIPE_WEBHOOK_SECRET missing');if(j.webhook_secret_looks_right===false)bad.push('webhook secret does not start with whsec_');if(!/^ok/.test(j.database||''))bad.push('database: '+j.database);return bad.length?FAIL(bad.join('; ')):OK('Healthy · '+j.version+' · Stripe key mode: '+j.stripe_key_mode+' · database ok. (Make sure the Stripe webhook destination is in the SAME mode.)');});}}
+ ]},
+ {id:'sec',title:'🛡 SECURITY SELF-TEST',desc:'These act like a stranger with only the public key. Every one of them must be REFUSED.',tests:[
+  {id:'priv',name:'Private tables cannot be read by the public',run:function(){var T=['profiles','subscribers','pending_pro','analytics_events','webhook_log','staff_audit','game_saves','help_codes','staff_login_attempts'];return poolMap(T,4,function(t){return req(SB+'/rest/v1/'+t+'?select=*&limit=1',{headers:AH}).then(function(r){return {t:t,r:r};});}).then(function(res){var leak=[],soft=[],gone=[];res.forEach(function(x){if(denied(x.r))return;if(missing(x.r)){gone.push(x.t);return;}if(x.r.ok){if(x.r.json&&x.r.json.length)leak.push(x.t);else soft.push(x.t);}else soft.push(x.t+'('+x.r.status+')');});
+    if(leak.length)return FAIL('🚨 ANYONE CAN READ: '+leak.join(', ')+'. Run the newest supabase_setup.sql NOW.');if(gone.length&&gone.length===res.length)return WARN('Tables are missing — run supabase_setup.sql.');if(soft.length)return WARN('Not readable but not fully locked either: '+soft.join(', ')+'.');return OK('All '+(res.length-gone.length)+' private tables refused the public key.'+(gone.length?' (Not created yet: '+gone.join(', ')+'.)':''));});}},
+  {id:'write',name:'Strangers cannot give themselves Pro',run:function(){return req(SB+'/rest/v1/profiles?id=eq.00000000-0000-0000-0000-000000000000',{method:'PATCH',headers:Object.assign({'Content-Type':'application/json',Prefer:'return=minimal'},AH),body:JSON.stringify({is_pro:true})}).then(function(r){if(denied(r))return OK('Refused, as it should be.');if(missing(r))return WARN('profiles table missing — run supabase_setup.sql.');if(r.ok)return FAIL('🚨 The public key was ALLOWED to edit profiles — anyone could give themselves Pro. Run the newest supabase_setup.sql NOW.');return WARN('HTTP '+r.status);});}},
+  {id:'analytics_write',name:'Strangers cannot fake payments or downloads',run:function(){return req(SB+'/rest/v1/analytics_events',{method:'POST',headers:Object.assign({'Content-Type':'application/json',Prefer:'return=minimal'},AH),body:JSON.stringify({kind:'pro_paid'})}).then(function(r){if(denied(r))return OK('Direct writes refused.');if(missing(r))return WARN('analytics_events missing — run supabase_setup.sql.');if(r.ok)return FAIL('🚨 Anyone can write analytics directly. Run the newest supabase_setup.sql.');return WARN('HTTP '+r.status);});}},
+  {id:'dlsec',name:'Downloads refuse people who are not Pro',run:function(){return req(SB+'/functions/v1/get-download',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AH),body:JSON.stringify({platform:'nsis'})}).then(function(r){var url=/https?:\/\/download\./i.test(r.text||'');if(url)return FAIL('🚨 The download link was handed to someone who is not signed in as Pro!');if(r.status===401||r.status===403)return OK('Refused (HTTP '+r.status+') and no link revealed.');if(r.status===404)return WARN('get-download not deployed yet.');return WARN('HTTP '+r.status+' (no link was revealed).');});}},
+  {id:'staffsec',name:'Staff panel code is not public',run:function(){return req(SB+'/functions/v1/staff-admin',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AH),body:JSON.stringify({action:'panel'})}).then(function(r){if(/STAFF PORTAL/.test(r.text||''))return FAIL('🚨 The staff panel was sent to a visitor who is not logged in!');if(r.status===404)return WARN('staff-admin not deployed.');return r.status===401?OK('Refused; no panel code revealed.'):WARN('HTTP '+r.status);}).then(function(res){return fetch('staff.html?_='+Date.now(),{cache:'no-store'}).then(function(x){return x.text();}).then(function(t){var leak=/STAFF_PASSWORD\s*[:=]|@JackTheDemon355|Verify|Maintenance mode/i.test(t)&&t.length>9000;return leak?FAIL('staff.html on GitHub still looks like the OLD public panel (it contains panel code). Upload the new login-only staff.html.'):res;}).catch(function(){return res;});});}}
+ ]},
+ {id:'ext',title:'🌍 OTHER SERVICES THE GAMES USE',desc:'If one of these is blocked (for example by a school filter) the matching game falls back or shows a message.',tests:[
+  {id:'commons',name:'Wikimedia Commons (GeoGuessr photos)',run:function(){return req('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=51.5007%7C-0.1246&ggsradius=1000&ggslimit=3&ggsnamespace=6&prop=imageinfo&iiprop=url&iiurlwidth=320').then(function(r){var n=r.json&&r.json.query&&r.json.query.pages?Object.keys(r.json.query.pages).length:0;return r.ok&&n?OK('Working ('+r.ms+' ms) — found '+n+' photos near a test spot.'):r.ok?WARN('Reachable but returned no photos.'):FAIL('HTTP '+r.status);});}},
+  {id:'nominatim',name:'Place names for hints (Nominatim)',run:function(){return req('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=-1.2921&lon=36.8219&zoom=3&accept-language=en').then(function(r){var c=r.json&&r.json.address&&r.json.address.country;return c==='Kenya'?OK('Working — Nairobi correctly resolved to Kenya.'):r.ok?WARN('Reachable but answered: '+(c||'nothing')):FAIL('HTTP '+r.status);});}},
+  {id:'tiles',name:'World map tiles (OpenStreetMap)',run:function(){return new Promise(function(res){var i=new Image(),t=setTimeout(function(){res(FAIL('Map tile took too long.'));},10000);i.onload=function(){clearTimeout(t);res(OK('Map tiles load.'));};i.onerror=function(){clearTimeout(t);res(FAIL('Map tiles blocked or offline — GeoGuessr cannot show the map.'));};i.src='https://tile.openstreetmap.org/1/0/0.png?_='+Date.now();});}},
+  {id:'leaflet',name:'Map library (Leaflet CDN)',run:function(){return req('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',{mode:'no-cors'}).then(function(){return OK('Reachable.');});}},
+  {id:'bmc',name:'Buy Me a Coffee widget',run:function(){return req('https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js',{mode:'no-cors'}).then(function(){return OK('Reachable.');});}},
+  {id:'stripe',name:'Stripe payment page',run:function(){return req('https://buy.stripe.com/28E4gycp97Qm5Qq0lq18c09',{mode:'no-cors'}).then(function(){return OK('Reachable.');});}}
+ ]}
+];
+
+/* ---------- deep check: is every page the newest version? ---------- */
+var DEEP={ran:false,result:null};
+function deepCheck(){
+  return Promise.all([loadVersion(),pageList()]).then(function(a){var want=a[0].build,pages=a[1].filter(function(p){return p!=='archive/pong.html'&&!/^google/.test(p);});
+    if(!want)return {s:'warn',d:'version.json has no build number — upload version.json.'};
+    return poolMap(pages,5,function(p){return req(p+'?_='+Date.now(),{timeout:15000}).then(function(r){if(!r.ok)return {p:p,st:'missing'};var m=/<meta\s+name="gh-build"\s+content="([^"]+)"/i.exec(r.text||'');return {p:p,st:!m?'old (no version tag)':m[1]===want?'ok':'old ('+m[1]+')'};}).catch(function(){return {p:p,st:'unreachable'};});}).then(function(res){
+      var old=res.filter(function(x){return x.st!=='ok';});
+      return old.length?{s:'fail',d:old.length+' of '+res.length+' pages are NOT the newest version (newest is '+want+'): '+old.map(function(x){return x.p+' — '+x.st;}).join('; ')+'. Upload these again.'}:{s:'ok',d:'All '+res.length+' pages are the newest version ('+want+').'};});});
+}
+
+/* ======================== runner / screen ======================== */
+var RES={};
+function row(g,t){return $('t_'+g.id+'_'+t.id);}
+function paint(g,t,r,ms){
+  var el=row(g,t);if(!el)return;var icon={ok:'✔',warn:'⚠',fail:'✖',skip:'–',run:'…',idle:'·'}[r.s];
+  el.className='t '+r.s;el.querySelector('.i').textContent=icon;el.querySelector('.d').textContent=r.d||'';el.querySelector('.m').firstChild.textContent=(ms!=null?ms+' ms ':'');
+}
+function runOne(g,t){
+  paint(g,t,{s:'run',d:'Testing…'});var t0=Date.now();
+  return Promise.resolve().then(function(){return t.run();}).catch(function(e){return FAIL(e.message||String(e));}).then(function(r){r=r||FAIL('No result');RES[g.id+'.'+t.id]={g:g,t:t,r:r};paint(g,t,r,Date.now()-t0);summarize();return r;});
+}
+function summarize(){
+  var n={ok:0,warn:0,fail:0,skip:0};Object.keys(RES).forEach(function(k){n[RES[k].r.s]++;});
+  var total=GROUPS.reduce(function(a,g){return a+g.tests.length;},0),done=Object.keys(RES).length,b=$('banner');
+  if(done<total){b.className='run';b.innerHTML='RUNNING… ('+done+'/'+total+')<small>this takes a few seconds</small>';return;}
+  b.className=n.fail?'fail':n.warn?'warn':'ok';
+  b.innerHTML=(n.fail?'❌ '+n.fail+' PROBLEM'+(n.fail>1?'S':'')+' FOUND':n.warn?'⚠ WORKING, WITH '+n.warn+' WARNING'+(n.warn>1?'S':''):'✅ ALL SYSTEMS GO')+'<small>'+n.ok+' passed · '+n.warn+' warnings · '+n.fail+' failed · '+n.skip+' skipped — '+new Date().toLocaleTimeString()+'</small>';
+}
+function runAll(){
+  RES={};var jobs=[];GROUPS.forEach(function(g){g.tests.forEach(function(t){jobs.push([g,t]);});});summarize();
+  jobs.forEach(function(j){paint(j[0],j[1],{s:'idle',d:'Waiting…'});});
+  return poolMap(jobs,5,function(j){return runOne(j[0],j[1]);});
+}
+function build(){
+  var box=$('groups');
+  GROUPS.forEach(function(g){var c=document.createElement('div');c.className='card';var h='<h2>'+g.title+'</h2><div class="gdesc">'+g.desc+'</div>';
+    g.tests.forEach(function(t){h+='<div class="t idle" id="t_'+g.id+'_'+t.id+'"><div class="i">·</div><div class="n">'+t.name+'</div><div class="m"><span></span><button data-g="'+g.id+'" data-t="'+t.id+'">TEST</button></div><div class="d"></div></div>';});
+    c.innerHTML=h;box.appendChild(c);});
+  box.addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;var g=GROUPS.filter(function(x){return x.id===b.getAttribute('data-g');})[0],t=g.tests.filter(function(x){return x.id===b.getAttribute('data-t');})[0];runOne(g,t);});
+}
+function report(){
+  var L=['GAME HUB STATUS REPORT — '+new Date().toISOString(),location.href,navigator.userAgent,''];
+  GROUPS.forEach(function(g){L.push('## '+g.title.replace(/^\S+\s/,''));g.tests.forEach(function(t){var x=RES[g.id+'.'+t.id];L.push((x?{ok:'[OK]  ',warn:'[WARN]',fail:'[FAIL]',skip:'[SKIP]'}[x.r.s]:'[----]')+' '+t.name+(x?' — '+x.r.d:''));});L.push('');});
+  return L.join('\n');
+}
+$('runAll').addEventListener('click',runAll);
+$('deep').addEventListener('click',function(){var b=$('deep');b.disabled=true;b.textContent='Checking every page…';deepCheck().then(function(r){DEEP.ran=true;DEEP.result=r;var g=GROUPS[1],t=g.tests.filter(function(x){return x.id==='stamp';})[0];RES[g.id+'.'+t.id]={g:g,t:t,r:r};paint(g,t,r);summarize();}).catch(function(e){var g=GROUPS[1],t=g.tests[3];paint(g,t,FAIL(e.message));}).then(function(){b.disabled=false;b.textContent='🔬 DEEP CHECK (are all pages the newest version?)';});});
+$('copy').addEventListener('click',function(){var txt=report();var done=function(){$('copy').textContent='✔ COPIED';setTimeout(function(){$('copy').textContent='📋 COPY REPORT';},1800);};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,function(){prompt('Copy this report:',txt);});else{prompt('Copy this report:',txt);}});
+build();runAll();
+window.__STATUS={GROUPS:GROUPS,RES:function(){return RES;},runAll:runAll,deepCheck:deepCheck,report:report,runOne:runOne};
+})();
+</script>
+</body></html>
