@@ -1,6 +1,6 @@
 {
   "locked": false,
-  "school_hours_lock": true,
+  "school_hours_lock": false,
   "message": "Games are locked during school hours (8:15am - 3:15pm AWST, Mon-Fri). Enter password to override.",
   "passwords": [],
   "password_hashes": [
