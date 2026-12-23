@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="gh-build" content="2026-12-22.1">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="icon" href="https://raw.githubusercontent.com/JackTheDemon355/gamehub/refs/heads/main/favicon.ico" type="image/x-icon">
+<link rel="shortcut icon" href="https://uploads.onecompiler.io/44md3ywr8/1790746237660/favicon%20(1).ico" type="image/x-icon">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="1rNDahd3JgJCYe4UGAdNJqAAZM_oOawfSZ-I2i2_mPs" />
-<link rel="icon" href="favicon.ico" type="image/x-icon">
 <title>MECH DEFENDER — GAME HUB</title>
 <style>
 :root{--bg:#020508;--cyan:#00fff2;--yellow:#ffe600;--green:#39ff14;--red:#ff003c;--mag:#ff2fd0;--orange:#ff6a00;--blue:#4da6ff;--sub:#b9c4cc;}
@@ -134,28 +138,23 @@ canvas{display:block;border:2px solid rgba(0,255,242,.2);box-shadow:0 0 40px rgb
 <script>
 // ── LOCK ──
 (function(){
-  // GAME HUB LOCK v4 — settings AND passwords come from lock.json (nothing hard-coded here)
-  var CFG={};
-  function norm(s){return String(s==null?'':s).trim().toLowerCase();}
+  // GAME HUB LOCK v5 — settings come from lock.json; PASSWORDS ARE CHECKED ON THE SERVER (nothing secret is in the site)
+  var FN='https://rxdkdylcfspmiljicwdd.supabase.co/functions/v1/lock-check';
+  var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4ZGtkeWxjZnNwbWlsamljd2RkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzNjQxMDAsImV4cCI6MjEwNTk0MDEwMH0.ifhyyUye28DlGEOcScRDz5lpFW_1soXjzPaS1PrMxmU';
   function isSchoolHours(){var n=new Date(),a=new Date(n.getTime()+28800000),d=a.getUTCDay();if(d===0||d===6)return false;var m=a.getUTCHours()*60+a.getUTCMinutes();return m>=495&&m<915;}
-  function sha256(s){
-    if(!(window.crypto&&window.crypto.subtle&&window.TextEncoder))return Promise.resolve(null);
-    return window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(buf){
-      return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
-    });
-  }
-  function passwordOk(v){
-    v=norm(v);if(!v)return Promise.resolve(false);
-    if((CFG.passwords||[]).map(norm).indexOf(v)>=0)return Promise.resolve(true);
-    var hashes=(CFG.password_hashes||[]).map(norm);
-    if(!hashes.length)return Promise.resolve(false);
-    return sha256(v).then(function(h){return h!==null&&hashes.indexOf(h)>=0;});
-  }
+  function unlocked(){try{return sessionStorage.getItem('gh_lock_ok')==='1';}catch(e){return false;}}
   function check(){
+    if(unlocked())return;
     fetch('lock.json?nc='+Date.now()).then(function(r){return r.json();}).then(function(d){
-      CFG=d||{};
-      if(CFG.locked===true||(CFG.school_hours_lock===true&&isSchoolHours()))showLock(CFG.message||'Locked.');
+      d=d||{};
+      if(d.locked===true||(d.school_hours_lock===true&&isSchoolHours()))showLock(d.message||'Locked.');
     }).catch(function(){});
+  }
+  function verify(pw){
+    return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({password:pw})})
+      .then(function(r){return r.json().catch(function(){return {};});})
+      .then(function(j){return {ok:j.ok===true,err:j.error||'incorrect'};})
+      .catch(function(){return {ok:false,err:'network'};});
   }
   function showLock(msg){
     var el=document.createElement('div');
@@ -172,11 +171,15 @@ canvas{display:block;border:2px solid rgba(0,255,242,.2);box-shadow:0 0 40px rgb
   }
   function ask(el){
     el.innerHTML='<div style="font-size:clamp(22px,5vw,34px);color:#ffe600;letter-spacing:6px;font-weight:bold">PASSWORD 🔑</div><input id="lpi" type="password" autocomplete="off" spellcheck="false" style="background:rgba(0,0,0,.65);border:2px solid rgba(0,255,242,.4);color:#fff;padding:13px 20px;font-family:Consolas,monospace;font-size:20px;letter-spacing:6px;border-radius:6px;outline:none;width:280px;max-width:90vw;text-align:center;" placeholder="••••••••"><button id="lpb" style="background:transparent;color:#00fff2;border:2px solid #00fff2;padding:11px 28px;font-family:Consolas,monospace;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer;margin-top:4px;">▶ UNLOCK</button><div id="lpe" style="color:#ff003c;font-size:12px;min-height:18px;"></div>';
-    var i=el.querySelector('#lpi'),b=el.querySelector('#lpb'),e=el.querySelector('#lpe');i.focus();
+    var i=el.querySelector('#lpi'),b=el.querySelector('#lpb'),e=el.querySelector('#lpe'),busy=false;i.focus();
     function go(){
-      passwordOk(i.value).then(function(good){
-        if(good){el.remove();document.body.style.overflow='';}
-        else{e.textContent='Incorrect';i.value='';i.focus();setTimeout(function(){e.textContent='';},2200);}
+      if(busy||!i.value.trim())return;busy=true;e.style.color='#00fff2';e.textContent='Checking…';
+      verify(i.value).then(function(r){
+        busy=false;
+        if(r.ok){try{sessionStorage.setItem('gh_lock_ok','1');}catch(x){}el.remove();document.body.style.overflow='';return;}
+        e.style.color='#ff003c';
+        e.textContent=r.err==='network'?'Cannot reach the unlock server — try again':r.err==='locked'?'Too many tries — wait 10 minutes':r.err==='no_passwords'?'No passwords have been set yet (staff must add one)':'Incorrect';
+        i.value='';i.focus();setTimeout(function(){e.textContent='';},3500);
       });
     }
     b.addEventListener('click',go);
@@ -495,5 +498,6 @@ requestAnimationFrame(loop);
 
 
 
+<script src="sitewide.js"></script>
 </body>
 </html>

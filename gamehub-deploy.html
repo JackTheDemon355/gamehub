@@ -59,13 +59,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 'use strict';
 /* ============ RULES — edit these lists if you ever want different behaviour ============ */
 var ALLOW_ROOT=/^[A-Za-z0-9_.-]+\.(html|js|json|ico|png|svg|webp|jpg|jpeg|gif|css|txt|md|webmanifest)$/i;   // files that belong in the repo root
-var ALLOW_PATHS=[/^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/];                                        // the newsletter workflow
+var ALLOW_PATHS=[/^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/,/^archive\/index\.html$/];                                        // the newsletter workflow
 var NEVER_UPLOAD=[                                                                                         // things that are NOT for GitHub
   [/^supabase_setup\.sql$/i,'paste this into the Supabase SQL Editor instead'],
   [/\.ts$/i,'Supabase Edge Function code — paste it into Supabase, not GitHub'],
   [/\.docx?$/i,'private document'],[/\.zip$/i,'archive'],[/^staff-only\//i,'staff-only (private)'],[/^_dev\//i,'developer files'],[/^work\//i,'developer files'],
   [/^(platformer|zombie|galaxia-shooter)\.html$/i,'old leftover file, not part of the site'],[/^gamehub-logo\.svg$/i,'old leftover file']];
-var PROTECTED=[[/^archive\//i,'protected — the archive is never touched'],[/^google[0-9a-f]+\.html$/i,'protected — Google verification file'],[/^LICENSE$/i,'protected'],[/^CNAME$/i,'protected'],[/^Game Hub Main Logo\.png$/i,'protected — your logo']];
+var PROTECTED=[[/^archive\/pong\.html$/i,'protected — your classic Pong is never touched'],[/^google[0-9a-f]+\.html$/i,'protected — Google verification file'],[/^LICENSE$/i,'protected'],[/^CNAME$/i,'protected'],[/^Game Hub Main Logo\.png$/i,'protected — your logo']];
 var SETTINGS_FILES=['lock.json'];   // unticked by default: your live copy may hold passwords you changed in the staff panel
 /* ====================================================================================== */
 var $=function(i){return document.getElementById(i);};
@@ -152,9 +152,18 @@ function analyze(files){
       return gitSha(f.bytes).then(function(sha){var cur=t.map[f.path];rows.push({path:f.path,status:!cur?'new':cur===sha?'same':'changed',sha:sha,bytes:f.bytes,size:f.bytes.length,settings:SETTINGS_FILES.indexOf(f.path)>=0});return rows;});});},Promise.resolve([]));
   }).then(function(rows){
     var order={changed:0,new:1,same:2,protected:3,skip:4};rows.sort(function(a,b){return order[a.status]-order[b.status]||a.path.localeCompare(b.path);});
-    state.rows=rows;rows.forEach(function(r){r.pick=(r.status==='new'||r.status==='changed')&&!r.settings;});return rows;});
+    state.rows=rows;rows.forEach(function(r){r.pick=(r.status==='new'||r.status==='changed')&&!r.settings;});return checkLock(rows);});
 }
 
+/* if your LIVE lock.json still holds passwords, tick it automatically so the leak gets closed */
+function checkLock(rows){
+  var r=rows.filter(function(x){return x.path==='lock.json'&&x.status==='changed';})[0];
+  if(!r)return Promise.resolve(rows);
+  return gh('GET','/repos/'+cfg.repo+'/contents/lock.json?ref='+encodeURIComponent(cfg.branch)).then(function(j){
+    var txt='';try{txt=atob(String(j.content||'').replace(/\s/g,''));}catch(e){}
+    if(/password/i.test(txt)){r.risky=true;r.pick=true;}
+    return rows;}).catch(function(){return rows;});
+}
 /* ---------- deploy: ONE commit with every selected file ---------- */
 function pool(items,n,fn){var i=0,res=new Array(items.length);return Promise.all(Array.apply(null,Array(Math.min(n,items.length||1))).map(function(){return (function next(){if(i>=items.length)return Promise.resolve();var k=i++;return fn(items[k],k).then(function(v){res[k]=v;return next();});})();})).then(function(){return res;});}
 function b64(bytes){var s='',CH=0x8000;for(var i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return btoa(s);}
@@ -190,7 +199,7 @@ function render(){
   var up=rows.filter(function(r){return r.status==='new'||r.status==='changed';});
   var h='';
   if(!up.length)h='<div class="msg ok">Everything in this download is already on GitHub. Nothing to do. ✓</div>';
-  else{h='<table><tr><th></th><th>FILE</th><th>STATUS</th><th>SIZE</th></tr>';up.forEach(function(r,i){h+='<tr><td><input type="checkbox" data-i="'+rows.indexOf(r)+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"></td><td>'+esc(r.path)+(r.settings?' <span class="mini">(your settings file — unticked so it won\'t overwrite your live passwords)</span>':'')+'</td><td><span class="b '+r.status+'">'+r.status.toUpperCase()+'</span></td><td>'+(r.size/1024).toFixed(1)+' KB</td></tr>';});h+='</table>';}
+  else{h='<table><tr><th></th><th>FILE</th><th>STATUS</th><th>SIZE</th></tr>';up.forEach(function(r,i){h+='<tr><td><input type="checkbox" data-i="'+rows.indexOf(r)+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"></td><td>'+esc(r.path)+(r.risky?' <span class="mini" style="color:#ff003c">⚠ your LIVE lock.json still contains passwords that anyone can read — replacing it removes them (ticked for you)</span>':(r.settings?' <span class="mini">(a settings file — unticked so it won\'t overwrite changes you made on GitHub)</span>':''))+'</td><td><span class="b '+r.status+'">'+r.status.toUpperCase()+'</span></td><td>'+(r.size/1024).toFixed(1)+' KB</td></tr>';});h+='</table>';}
   $('list').innerHTML=h;
   var other=rows.filter(function(r){return r.status!=='new'&&r.status!=='changed';});
   $('skipped').innerHTML=other.length?'<details><summary>'+other.length+' files not being uploaded (click to see why)</summary><table>'+other.map(function(r){return '<tr><td>'+esc(r.path)+'</td><td><span class="b '+r.status+'">'+(r.status==='same'?'UP TO DATE':r.status.toUpperCase())+'</span></td><td class="mini">'+esc(r.reason||'identical to what is on GitHub')+'</td></tr>';}).join('')+'</table></details>':'';

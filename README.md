@@ -15,14 +15,13 @@ A neon-styled arcade collection of self-contained browser games — no installs,
 
 ---
 
-## 🕹️ Live Games (26)
+## 🕹️ Live Games (29)
 
 | # | Game | File | Category | Made by | Highlights |
 |---|------|------|----------|---------|-----------|
 | 1 | 🏃 **Neon Runner** | `neonrunner.html` | Platformer | Jack | 25 levels, double jump, wall-slide/jump, saws, drones, pause |
 | 2 | 🚀 **Galaxia** | `galaxia.html` | Shooter | Jack | 80 waves, 8 enemy types, boss every 10 waves, power indicator |
 | 3 | 🐍 **Neon Snake** | `snake.html` | Arcade | Jack | Classic/Walls Kill/Maze modes, boost bar, buffered input |
-| 4 | 🧱 **Brick Breaker** | `brickbreaker.html` | Arcade | Jack | Mouse/touch/keyboard, 5 power-ups, multi-ball, fireball |
 | 5 | 🧩 **Block Fall** | `blockfall.html` | Puzzle | Jack | Full Tetris — 7-bag, wall kicks, ghost, hold, combos, hi-score |
 | 6 | 🏓 **Pong Arena** | `pong.html` | Arcade | Jack | 1P vs CPU (3 difficulties) or 2P local, 5 power-ups, series wins |
 | 7 | ☄️ **Asteroid Storm** | `asteroids.html` | Action | Jack | Thrust/rotate/shoot, UFOs, bombs, infinite waves |
@@ -41,9 +40,6 @@ A neon-styled arcade collection of self-contained browser games — no installs,
 | 20 | 📱 **Phone Maker** | `phonemaker.html` | Creative | Jack | Design a smartphone — specs, live canvas render, price calculator, export JSON |
 | 21 | 👾 **Pixel Invaders** | `pixelinvaders.html` | Arcade | Jack | Space Invaders — pixel aliens, shields, UFO bonus, 20 waves |
 | 22 | 🔢 **Slide Puzzle** | `slidepuzzle.html` | Puzzle | Jack | 15-puzzle in 3×3 to 6×6, best times, arrow keys |
-| 23 | 💣 **Neon Mines** | `minesweeper.html` | Puzzle | Jack | Minesweeper — 3 levels, safe first click, chording, touch flags |
-| 24 | 🐦 **Neon Flap** | `neonflap.html` | Arcade | Jack | One-tap flappy-style endless flyer, tightening gaps, medals |
-| 25 | 🔷 **Neon 2048** | `neon2048.html` | Puzzle | Jack | 2048 with swipe, undo, 3×3–6×6 boards |
 | 26 | 🔴 **Connect 4** | `connectfour.html` | Strategy | Jack | Vs CPU (minimax, 3 levels) or 2 players |
 
 ---
@@ -131,60 +127,16 @@ Or visit: **https://jackthedemon355.github.io/gamehub/**
 
 ## 🔒 Lock System
 
-Edit `lock.json` to control access:
-
-```json
-{
-  "locked": false,
-  "school_hours_lock": true,
-  "message": "Games are locked during school hours (8:15am–3:15pm AWST, Mon–Fri)."
-}
-```
-
-| Setting | Effect |
-|---------|--------|
-| `locked: true` | All games locked always |
-| `locked: false` | Manual lock off |
-| `school_hours_lock: true` | Auto-lock Mon–Fri 8:15am–3:15pm AWST |
-
-Unlock passwords live in the lock snippet at the top of each game (not documented here on purpose).
-
----
+`lock.json` only holds the **settings** (`locked`, `school_hours_lock`, `message`) — it is public, so it contains **no passwords**.
+Lock-screen passwords are stored privately in Supabase (salted + slow-hashed) and checked by the `lock-check` Edge Function.
+Add or remove them in the staff panel → Site Controls. Staff can also lock the whole site instantly from there.
 
 ## 🔐 Auth & Pro Setup
 
-**Supabase project:** `rxdkdylcfspmiljicwdd`
-**Auth providers:** Email · Google · Discord
-
-**Supabase URL Config** (Dashboard → Auth → URL Configuration):
-- Site URL: `https://jackthedemon355.github.io/gamehub`
-- Redirect URLs: `https://jackthedemon355.github.io/gamehub/login.html`
-
-**profiles table:**
-```sql
-create table profiles (
-  id uuid references auth.users primary key,
-  email text,
-  display_name text,
-  is_pro boolean default false,
-  pro_since timestamptz,
-  updated_at timestamptz
-);
-alter table profiles enable row level security;
-create policy "Users read own" on profiles for select using (auth.uid() = id);
-create policy "Users update own" on profiles for update using (auth.uid() = id);
-```
-
-**Stripe webhook:** `https://rxdkdylcfspmiljicwdd.supabase.co/functions/v1/stripe-webhook`
-
-**Edge Function secrets** (Supabase → Settings → Edge Functions → Secrets):
-- `STRIPE_SECRET_KEY` — `sk_live_...`
-- `STRIPE_WEBHOOK_SECRET` — `whsec_...`
-- `SERVICE_ROLE_KEY` — service_role JWT (no `SUPABASE_` prefix — Supabase blocks it)
-
-**After payment redirect:** Set in Stripe → Payment Links → your link → After payment → set to `https://jackthedemon355.github.io/gamehub/login.html`
-
----
+- **Accounts:** Supabase Auth (email/password, Google, Discord). Site URL `https://jackthedemon355.github.io/gamehub`, redirect `…/login.html`.
+- **Pro payments:** Stripe Payment Link → webhook → `stripe-webhook` function. The site adds the player's account id to the payment link, so the payment is matched to the right account even if a different email is used at checkout. Stripe webhook events to enable: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`.
+- **Stripe after-payment page:** `https://jackthedemon355.github.io/gamehub/pro.html?payment=success`
+- **Function secrets** (Supabase → Edge Functions → Secrets): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STAFF_PASSWORD`, `NEWSLETTER_KEY`, `BREVO_API_KEY`, `NEWSLETTER_FROM_EMAIL`, `DL_NSIS`, `DL_DMG`, `DL_APPIMAGE`, `DL_DEB` (and optionally `STAFF_TOTP_SECRET`, `TAKEDOWN_DOC_URL`). The database key is built in.
 
 ## 🎮 Controls Quick Reference
 
@@ -193,7 +145,6 @@ create policy "Users update own" on profiles for update using (auth.uid() = id);
 | Neon Runner | `A`/`D` move · `Space`/`W` jump · `ESC` pause · `R` restart |
 | Galaxia | `A`/`D` move · `Space` fire · `Shift` bomb · `P` pause |
 | Neon Snake | `WASD`/arrows · `P` pause |
-| Brick Breaker | Mouse/`←→`/touch to move paddle |
 | Block Fall | `←→` move · `↑`/`Z` rotate · `Space` hard drop · `C` hold · `P` pause |
 | Pong | `W`/`S` (P1) · `↑`/`↓` (P2 or CPU) |
 | Asteroid Storm | `←→` rotate · `↑` thrust · `Space` fire · `Shift` bomb · `P` pause |
@@ -212,9 +163,6 @@ create policy "Users update own" on profiles for update using (auth.uid() = id);
 | Pixel Invaders | `←→`/`A D` move · `Space` fire · `P` pause |
 | Slide Puzzle | Click a tile (or arrow keys) to slide |
 | Neon Mines | Click reveal · right-click / long-press / Flag Mode to flag · click a number to chord |
-| Neon Flap | Tap / click / `Space` to flap |
-| Neon 2048 | Arrow keys / `WASD` / swipe · `U` undo · `N` new |
-| Connect 4 | Click/tap a column · `←→` + `Space`/`Enter` · keys `1`–`7` |
 
 ---
 
@@ -244,3 +192,18 @@ MIT — free to use, modify, and distribute.
 ⭐ Star the repo if you enjoy it!
 
 </div>
+
+
+## 🧰 Backend & deployment (Supabase, Stripe, Brevo)
+
+| Piece | Where it lives | Notes |
+|---|---|---|
+| `supabase_setup.sql` | Supabase → SQL Editor | Run the newest copy any time (safe to re-run). |
+| `staffadmin.ts` | Edge Function `staff-admin` | Staff portal server. Verify JWT **ON**. |
+| `stripewebhook.ts` | Edge Function `stripe-webhook` | Verify JWT **OFF**. |
+| `getdownload.ts` | Edge Function `get-download` | Pro-only app downloads. Verify JWT ON. |
+| `lockcheck.ts` | Edge Function `lock-check` | Lock-screen passwords. Verify JWT **OFF**. |
+| `games.json` + `.github/workflows/newsletter.yml` | GitHub | Adding a game to `games.json` emails subscribers about it (once per game). |
+
+Secrets (Supabase → Edge Functions → Secrets) are **never** stored in this repository.
+Open `status.html` on the live site to check that everything is working.

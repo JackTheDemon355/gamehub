@@ -38,6 +38,24 @@
       return s;
     } catch (e) { return null; }
   }
+  function writeSession(s) { try { localStorage.setItem('sb-rxdkdylcfspmiljicwdd-auth-token', JSON.stringify(s)); } catch (e) { } }
+  /* Returns a valid login (refreshing it automatically if it expired), or null if the player is not signed in. */
+  function freshSession() {
+    var raw = null; try { raw = localStorage.getItem('sb-rxdkdylcfspmiljicwdd-auth-token'); } catch (e) { }
+    if (!raw) return Promise.resolve(null);
+    var j; try { j = JSON.parse(raw); } catch (e) { return Promise.resolve(null); }
+    var s = (j && j.currentSession) || j;
+    if (!s || !s.user || !s.access_token) return Promise.resolve(null);
+    if (!s.expires_at || s.expires_at * 1000 > Date.now() + 60000) return Promise.resolve(s);
+    if (!s.refresh_token) return Promise.resolve(null);
+    return fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (n) {
+        if (!n || !n.access_token) return null;
+        var ns = { access_token: n.access_token, token_type: n.token_type || 'bearer', expires_in: n.expires_in, expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600), refresh_token: n.refresh_token || s.refresh_token, user: n.user || s.user };
+        writeSession(ns); return ns;
+      }).catch(function () { return null; });
+  }
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
 
@@ -102,11 +120,13 @@
     var started = parseInt((function () { try { return sessionStorage.getItem('gh_waiting_pro'); } catch (e) { return null; } })() || Date.now(), 10);
     toast('⏳ Waiting for your payment… keep playing. Pro unlocks by itself.', '#ffe600');
     (function poll() {
-      var s2 = session();
-      if (!s2 || s2.expired) { watching = false; return; }
-      fetch(SB + '/rest/v1/profiles?select=is_pro&id=eq.' + encodeURIComponent(s2.user.id), { headers: H({ Authorization: 'Bearer ' + s2.access_token }) })
-        .then(function (r) { return r.ok ? r.json() : []; })
+      freshSession().then(function (s2) {
+        if (!s2) { watching = false; return null; }
+        return fetch(SB + '/rest/v1/profiles?select=is_pro&id=eq.' + encodeURIComponent(s2.user.id), { headers: H({ Authorization: 'Bearer ' + s2.access_token }) });
+      })
+        .then(function (r) { return r && r.ok ? r.json() : (r === null ? null : []); })
         .then(function (rows) {
+          if (rows === null) return;
           if (rows && rows[0] && rows[0].is_pro === true) {
             watching = false;
             try { sessionStorage.removeItem('gh_waiting_pro'); } catch (e) { }
@@ -125,6 +145,11 @@
   function onStripeClick(e, a) {
     track('pro_click');
     var s = session();
+    if (s && s.expired) {            // login merely expired → refresh it quietly, then continue to payment
+      e.preventDefault();
+      freshSession().then(function (f) { if (f) { a.dataset.fresh = '1'; a.click(); } else { location.href = 'login.html'; } });
+      return;
+    }
     if (!s || s.expired) {
       var goLogin = false;
       try { goLogin = window.confirm('You are not signed in.\n\nPro is linked to your account, so please sign in FIRST and then upgrade.\n\nOK = go to the sign-in page\nCancel = continue to payment anyway'); } catch (x) { }
@@ -200,12 +225,11 @@
     try { if (sessionStorage.getItem(key)) return; } catch (e) { }
     var o = fullScreen('remoteLock', 'LOCKED 🔒', l.message || 'Game Hub is locked right now.', '#ff003c');
     o.appendChild(el('div', 'font-size:11px;color:#334', 'Hold SHIFT + any key · or tap 3×'));
-    var pwCfg = {}; fetch('lock.json?nc=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) { pwCfg = j || {}; }).catch(function () { });
     function ok(v) {
       v = norm(v); if (!v) return Promise.resolve(false);
-      if ((pwCfg.passwords || []).map(norm).indexOf(v) >= 0) return Promise.resolve(true);
-      var hs = (pwCfg.password_hashes || []).map(norm); if (!hs.length) return Promise.resolve(false);
-      return sha256(v).then(function (h) { return h !== null && hs.indexOf(h) >= 0; });
+      return fetch(SB + '/functions/v1/lock-check', { method: 'POST', headers: H(), body: JSON.stringify({ password: v }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) { return j.ok === true; }).catch(function () { return false; });
     }
     function ask() {
       o.innerHTML = '';
@@ -250,7 +274,7 @@
     if (q.get('payment') === 'success') { try { if (!sessionStorage.getItem('gh_waiting_pro')) sessionStorage.setItem('gh_waiting_pro', String(Date.now())); } catch (e) { } waiting = true; }
     if (waiting) startWatch();
   }
-  window.GHSite = { cfg: cfg, track: track, session: session, getSettings: getSettings, startWatch: startWatch, isApp: IS_APP, apply: apply };
+  window.GHSite = { freshSession: freshSession, cfg: cfg, track: track, session: session, getSettings: getSettings, startWatch: startWatch, isApp: IS_APP, apply: apply };
   window.GHTrack = track;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

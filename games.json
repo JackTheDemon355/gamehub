@@ -1,0 +1,198 @@
+[
+ {
+  "file": "neonrunner.html",
+  "name": "Neon Runner",
+  "icon": "🏃",
+  "desc": "25-level precision platformer. Double jump, wall-slide, wall-jump, saws, drones, spikes. Pause + full settings (retro, low-motion, accessibility).",
+  "cat": "action"
+ },
+ {
+  "file": "galaxia.html",
+  "name": "Galaxia",
+  "icon": "🚀",
+  "desc": "80 waves of escalating alien assault. 8 enemy types all shooting back. Boss every 10 waves. 5 power-ups. Pause. Hi-score saved.",
+  "cat": "action"
+ },
+ {
+  "file": "snake.html",
+  "name": "Neon Snake",
+  "icon": "🐍",
+  "desc": "Classic, Walls Kill, and Maze modes. Buffered input, speed-up levels. Bonus, shrink, speed-boost pickups. Pause (P). Boost bar.",
+  "cat": "arcade"
+ },
+ {
+  "file": "brickbreaker.html",
+  "name": "Brick Breaker",
+  "icon": "🧱",
+  "desc": "Mouse or keyboard paddle (← →). Multi-HP bricks, accurate circle collision. 5 power-ups. Level complete flash. Hi-score.",
+  "cat": "arcade"
+ },
+ {
+  "file": "blockfall.html",
+  "name": "Block Fall",
+  "icon": "🧩",
+  "desc": "Full Tetris: 7-bag, wall kicks, ghost, hold, hard drop, DAS/ARR, combos, hi-score, settings (glow/ghost/particles/grid). Pause P.",
+  "cat": "puzzle"
+ },
+ {
+  "file": "pong.html",
+  "name": "Pong Arena",
+  "icon": "🏓",
+  "desc": "1P vs CPU (Easy/Medium/Hard) or 2-player local. CPU predicts ball path. 5 power-ups. Series tracking. Serve direction arrow.",
+  "cat": "arcade"
+ },
+ {
+  "file": "asteroids.html",
+  "name": "Asteroid Storm",
+  "icon": "☄️",
+  "desc": "Thrust, rotate, shoot. Rocks split. UFOs from wave 3. Bomb = screen clear. Pause P. Settings (glow/particles/UFOs/wrap). Hi-score.",
+  "cat": "action"
+ },
+ {
+  "file": "memorymatch.html",
+  "name": "Memory Match",
+  "icon": "🃏",
+  "desc": "Flip cards to find pairs. 5 themes (Space, Animals, Food, Tech, Nature), 5 grid sizes (4×4 → 8×6). Sound feedback. Best score saved.",
+  "cat": "puzzle"
+ },
+ {
+  "file": "wordjump.html",
+  "name": "Word Jump",
+  "icon": "🔤",
+  "desc": "Neon Wordle: 4, 5 or 6-letter words, 6 attempts, clues shown. Shake animation on wrong guess. Custom word mode for friends!",
+  "cat": "word"
+ },
+ {
+  "file": "strangerthingsclicker.html",
+  "name": "Stranger Things Clicker",
+  "icon": "🔦",
+  "desc": "Click the Gate to collect energy, buy upgrades, and defeat Demogorgon bosses. Tales From '85 mode. Stats tracking. Made by a friend!",
+  "cat": "idle"
+ },
+ {
+  "file": "towerdefense.html",
+  "name": "Tower Defense",
+  "icon": "🗼",
+  "desc": "Place 4 tower types (Gun, Cannon, Laser, Frost) to stop 30 waves. Upgrade to level 3. Sell with R key. Enemies get faster each wave.",
+  "cat": "strategy"
+ },
+ {
+  "file": "geoguessr.html",
+  "name": "Geoguessr",
+  "icon": "🌍",
+  "desc": "View a world landmark and guess where it is on the map. 5 rounds, 60 seconds each. 5000 pts max per round. 20 locations!",
+  "cat": "puzzle"
+ },
+ {
+  "file": "zombieapocalypse.html",
+  "name": "Zombie Apocalypse",
+  "icon": "🧟",
+  "desc": "Top-down survival. Waves of zombies, weapon upgrades, barricades. From Oscar.",
+  "cat": "action"
+ },
+ {
+  "file": "mechdefender.html",
+  "name": "Mech Defender",
+  "icon": "🤖",
+  "desc": "Pilot a giant mech to defend your planet. Cannon, Laser, Homing Missiles, Shield. Wave-based alien assault. From Kiko!",
+  "cat": "action"
+ },
+ {
+  "file": "hoopshot.html",
+  "name": "Hoop Shot",
+  "icon": "🏀",
+  "desc": "Moving basket, aim and shoot. From Edison.",
+  "cat": "arcade"
+ },
+ {
+  "file": "slidepuzzle.html",
+  "name": "Slide Puzzle",
+  "icon": "🔢",
+  "desc": "Neon 15-puzzle. Choose 3×3, 4×4, 5×5 or 6×6. Click tiles to slide them. Arrow keys work too. Race the clock — beat your best time!",
+  "cat": "puzzle"
+ },
+ {
+  "file": "ballcourse.html",
+  "name": "Ball Course",
+  "icon": "⛳",
+  "desc": "Neon mini golf! Aim with mouse, hold & release to shoot. Ball bounces off walls, hits bumpers. Collect coins. 15 holes — beat par! From Peter.",
+  "cat": "arcade"
+ },
+ {
+  "file": "phonemaker.html",
+  "name": "Phone Maker",
+  "icon": "📱",
+  "desc": "Design your dream smartphone. Adjust screen, RAM, CPU, cameras, battery, frame material and features. Live canvas render, price calculator, export/import JSON.",
+  "cat": "creative"
+ },
+ {
+  "file": "pixelinvaders.html",
+  "name": "Pixel Invaders",
+  "icon": "👾",
+  "desc": "Classic Space Invaders with neon pixel alien art. 3 alien types, shields, UFO for 150 pts, 20 waves. Kill them before they reach the bottom!",
+  "cat": "arcade"
+ },
+ {
+  "file": "guessthelogo.html",
+  "name": "Guess The Logo",
+  "icon": "🏷️",
+  "desc": "Identify 32 brand logos from blurry images. Timer reveals clarity. Categories, hints, combo streaks. From Jack!",
+  "cat": "puzzle"
+ },
+ {
+  "file": "stickburrow.html",
+  "name": "Stick Burrow",
+  "icon": "🕳️",
+  "desc": "Dig underground as a stick figure. WASD to move, Space to dig tunnels. Collect gems, manage hunger. Foxes, hawks & snakes hunt you — hide underground! From Carter.",
+  "cat": "action"
+ },
+ {
+  "file": "planetmaker.html",
+  "name": "Planet Maker",
+  "icon": "🪐",
+  "desc": "Build your own world. Adjust size, mass, water, temperature, atmosphere, rings and moons. Live canvas. 10 presets.",
+  "cat": "puzzle"
+ },
+ {
+  "file": "minesweeper.html",
+  "name": "Neon Mines",
+  "icon": "💣",
+  "desc": "Classic Minesweeper with neon style. Easy, Medium and Hard boards, safe first click, chord-clearing, best times. Long-press or Flag Mode on phones.",
+  "cat": "puzzle"
+ },
+ {
+  "file": "neonflap.html",
+  "name": "Neon Flap",
+  "icon": "🐦",
+  "desc": "One-tap arcade. Flap through glowing pipes that get tighter the further you go. Tap, click or Space. Medals at 10, 20 and 40!",
+  "cat": "arcade"
+ },
+ {
+  "file": "neon2048.html",
+  "name": "Neon 2048",
+  "icon": "🔷",
+  "desc": "Slide and merge glowing tiles to reach 2048. Arrow keys or WASD, undo your last move, and pick 3×3 up to 6×6 boards.",
+  "cat": "puzzle"
+ },
+ {
+  "file": "connectfour.html",
+  "name": "Connect 4",
+  "icon": "🔴",
+  "desc": "Drop discs and get four in a row. Play a CPU on Easy, Medium or Hard (it really looks ahead), or pass the device for 2 players.",
+  "cat": "strategy"
+ },
+ {
+  "file": "simon.html",
+  "name": "Neon Simon",
+  "icon": "🎵",
+  "desc": "Watch the glowing pattern, then repeat it. It grows every round! Classic, Reverse (backwards!) and Speed modes.",
+  "cat": "puzzle"
+ },
+ {
+  "file": "roadhopper.html",
+  "name": "Road Hopper",
+  "icon": "🐸",
+  "desc": "Classic road-crossing action! Dodge traffic, ride logs and sinking turtles across the river, and fill all 5 home bays. Arrow keys.",
+  "cat": "arcade"
+ }
+]

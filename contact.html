@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-  <link rel="icon" href="favicon.ico" type="image/x-icon">
-  <link rel="icon" href="https://raw.githubusercontent.com/JackTheDemon355/gamehub/5cce1d534df4800695e2094643fe2bd60420cfd1/favicon.ico" type="image/x-icon">
-  <link rel="shortcut icon" href="https://uploads.onecompiler.io/44md3ywr8/1790746237660/favicon%20(1).ico" type="image/x-icon">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="gh-build" content="2026-12-22.1">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="icon" href="https://raw.githubusercontent.com/JackTheDemon355/gamehub/refs/heads/main/favicon.ico" type="image/x-icon">
+<link rel="shortcut icon" href="https://uploads.onecompiler.io/44md3ywr8/1790746237660/favicon%20(1).ico" type="image/x-icon">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CONTACT — GAME HUB</title>
 <style>
   :root{--bg:#05050f;--cyan:#00fff2;--magenta:#ff2fd0;--yellow:#ffe600;--green:#39ff14;}
@@ -31,6 +33,11 @@
   .info a:hover{text-decoration:underline;}
   #back{display:inline-block;margin-bottom:28px;color:var(--cyan);text-decoration:none;border:1px solid var(--cyan);padding:8px 16px;font-size:12px;letter-spacing:2px;border-radius:4px;}
   #back:hover{background:var(--cyan);color:#000;}
+  #takedownBox{display:none;margin-top:6px;padding:16px 18px;border:1px solid rgba(255,47,208,.45);border-radius:10px;background:rgba(255,47,208,.05)}
+  #takedownBox .note{font-size:12px;color:#b9c4cc;line-height:1.8;margin:0 0 4px}
+  #takedownBox .chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:12px;line-height:1.7;color:#cfe}
+  #takedownBox .chk input{width:auto;margin-top:4px}
+  #tdError{color:#ff003c;font-size:12px;margin-top:12px;min-height:16px}
 </style>
 </head>
 <body>
@@ -53,35 +60,87 @@
           <option value="feature">💡 Feature Request</option>
           <option value="game">🎮 New Game Idea</option>
           <option value="other">📩 Other</option>
+          <option value="takedown">⚖️ Copyright / Trademark Takedown Request</option>
         </select>
-        <label>MESSAGE</label>
-        <textarea name="message" placeholder="Tell us what's on your mind..." required></textarea>
+        <input type="hidden" name="_subject" id="_subject" value="Game Hub contact message">
+        <div id="takedownBox">
+          <p class="note"><b style="color:var(--magenta)">COPYRIGHT / TRADEMARK TAKEDOWN REQUEST.</b> If something on Game Hub uses your copyrighted work or your trademark without permission, tell us here. Please give as much detail as you can so we can act quickly — we take these requests seriously and aim to reply within 3 business days. Content may be disabled while we review it.</p>
+          <label>RIGHTS HOLDER (PERSON OR COMPANY)</label>
+          <input type="text" name="rights_holder" id="td_holder" placeholder="Who owns the work or trademark?">
+          <label>YOU ARE</label>
+          <select name="claimant_role" id="td_role"><option value="owner">The owner of the rights</option><option value="agent">Authorised to act for the owner</option></select>
+          <label>TYPE OF CLAIM</label>
+          <select name="claim_type" id="td_type"><option value="copyright">Copyright</option><option value="trademark">Trademark</option><option value="both">Both</option><option value="other">Something else</option></select>
+          <label>WHAT IS YOUR WORK / TRADEMARK?</label>
+          <textarea name="work_description" id="td_work" style="min-height:90px" placeholder="Describe it (include a registration number if you have one)."></textarea>
+          <label>LINK TO YOUR ORIGINAL WORK OR REGISTRATION</label>
+          <input type="url" name="work_url" id="td_workurl" placeholder="https://…">
+          <label>WHERE ON GAME HUB IS IT?</label>
+          <textarea name="infringing_location" id="td_where" style="min-height:90px" placeholder="Name the game or page, or paste the web address(es)."></textarea>
+          <label>PHONE (OPTIONAL)</label>
+          <input type="text" name="phone" placeholder="So we can reach you quickly">
+          <div class="chk"><input type="checkbox" name="good_faith" id="td_good" value="yes"><span>I have a good-faith belief that this use is not authorised by the rights holder, its agent, or the law.</span></div>
+          <div class="chk"><input type="checkbox" name="accuracy" id="td_acc" value="yes"><span>The information in this notice is accurate, and I am the rights holder or authorised to act on their behalf.</span></div>
+          <label>SIGNATURE (TYPE YOUR FULL NAME)</label>
+          <input type="text" name="signature" id="td_sig" placeholder="Full legal name">
+          <p class="note" style="margin-top:10px">Knowingly sending a false notice can have legal consequences.</p>
+          <div id="tdError" role="alert"></div>
+        </div>
+        <label id="msgLabel">MESSAGE</label>
+        <textarea name="message" id="msgBox" placeholder="Tell us what's on your mind..." required></textarea>
         <button type="submit" class="submit">▶ SEND MESSAGE</button>
       </div>
       <div id="thanks">
         <h2>✓ MESSAGE SENT!</h2>
-        <p>Thanks for reaching out. We'll get back to you at your email soon.</p>
+        <p id="thanksText">Thanks for reaching out. We'll get back to you at your email soon.</p>
         <a href="index.html" style="color:var(--cyan);font-size:13px;letter-spacing:2px;">◄ Back to Game Hub</a>
       </div>
     </form>
     <div class="info">
       🎮 Game Hub — All games built by Jack<br>
+      ⚖️ Own a copyright or trademark? Choose “Copyright / Trademark Takedown Request” above.<br>
       🐛 Found a bug? Use the Bug Report option above.<br>
       💡 Got a game idea? We'd love to hear it!
     </div>
   </div>
 </div>
 <script>
+(function(){
+  var f=document.getElementById('contactForm'),sel=f.querySelector('select[name=subject]'),box=document.getElementById('takedownBox');
+  function td(){return sel.value==='takedown';}
+  function sync(){
+    box.style.display=td()?'block':'none';
+    document.getElementById('msgBox').required=!td();
+    document.getElementById('msgLabel').textContent=td()?'ANYTHING ELSE WE SHOULD KNOW? (OPTIONAL)':'MESSAGE';
+    document.getElementById('_subject').value=td()?'⚖️ TAKEDOWN REQUEST — please read first':'Game Hub contact message';
+  }
+  sel.addEventListener('change',sync);sync();
+  window.__contactSync=sync;
+})();
 document.getElementById('contactForm').addEventListener('submit',async function(e){
   e.preventDefault();
   const btn=this.querySelector('.submit');
+  const isTd=this.querySelector('select[name=subject]').value==='takedown';
+  if(isTd){
+    const need=[['td_holder','the rights holder'],['td_work','a description of your work or trademark'],['td_workurl','a link to your original work or registration'],['td_where','where it appears on Game Hub'],['td_sig','your typed signature']];
+    const miss=need.filter(function(n){return !document.getElementById(n[0]).value.trim();}).map(function(n){return n[1];});
+    if(!document.getElementById('td_good').checked)miss.push('the good-faith statement (tick the box)');
+    if(!document.getElementById('td_acc').checked)miss.push('the accuracy statement (tick the box)');
+    if(miss.length){document.getElementById('tdError').textContent='Please add: '+miss.join('; ')+'.';return;}
+    document.getElementById('tdError').textContent='';
+    document.getElementById('_subject').value='⚖️ TAKEDOWN REQUEST — '+document.getElementById('td_holder').value.trim().slice(0,60);
+  }
   btn.textContent='SENDING...';btn.disabled=true;
   try{
     const res=await fetch('https://formspree.io/f/mjygnzaz',{method:'POST',body:new FormData(this),headers:{Accept:'application/json'}});
-    if(res.ok){document.getElementById('formFields').style.display='none';document.getElementById('thanks').style.display='block';}
+    if(res.ok){
+      document.getElementById('formFields').style.display='none';document.getElementById('thanks').style.display='block';
+      if(isTd)document.getElementById('thanksText').textContent="We've received your takedown request. We'll review it and reply to your email as soon as we can.";
+    }
     else{btn.textContent='ERROR — TRY AGAIN';btn.disabled=false;}
   }catch(err){btn.textContent='ERROR — TRY AGAIN';btn.disabled=false;}
 });
 </script>
+<script src="sitewide.js"></script>
 </body>
 </html>
