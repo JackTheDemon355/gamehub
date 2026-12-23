@@ -58,9 +58,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 (function(){
 'use strict';
 /* ============ RULES — edit these lists if you ever want different behaviour ============ */
-var ALLOW_ROOT=/^[A-Za-z0-9_.-]+\.(html|js|json|ico|png|svg|webp|jpg|jpeg|gif|css|txt|md|webmanifest)$/i;   // files that belong in the repo root
+var ALLOW_ROOT=/^[A-Za-z0-9_.-]+\.(html|ico|png|svg|webp|jpg|jpeg|gif|css|webmanifest)$/i;   // pages + images
+var ALLOW_FILES=['sitewide.js','auth.js','games.json','version.json','lock.json','README.md','robots.txt'];   // the ONLY .js / .json / .md / .txt files that belong on the site
 var ALLOW_PATHS=[/^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/,/^archive\/index\.html$/];                                        // the newsletter workflow
 var NEVER_UPLOAD=[                                                                                         // things that are NOT for GitHub
+  [/^t_[A-Za-z0-9_]+\.js$/i,'test script (developer file)'],[/^(h|fakedb|tscheck|lock_v5)\.js$/i,'developer test helper'],[/(^|\/)gamehub-deploy\.html$/i,'the staff-only deploy tool itself'],
   [/^supabase_setup\.sql$/i,'paste this into the Supabase SQL Editor instead'],
   [/\.ts$/i,'Supabase Edge Function code — paste it into Supabase, not GitHub'],
   [/\.docx?$/i,'private document'],[/\.zip$/i,'archive'],[/^staff-only\//i,'staff-only (private)'],[/^_dev\//i,'developer files'],[/^work\//i,'developer files'],
@@ -83,7 +85,7 @@ function norm(p){return String(p).replace(/\\/g,'/').replace(/^\.?\//,'').replac
 function classify(path){
   var i;for(i=0;i<PROTECTED.length;i++)if(PROTECTED[i][0].test(path))return {kind:'protected',reason:PROTECTED[i][1]};
   for(i=0;i<NEVER_UPLOAD.length;i++)if(NEVER_UPLOAD[i][0].test(path))return {kind:'skip',reason:NEVER_UPLOAD[i][1]};
-  if(path.indexOf('/')<0&&ALLOW_ROOT.test(path))return {kind:'ok'};
+  if(path.indexOf('/')<0&&(ALLOW_ROOT.test(path)||ALLOW_FILES.indexOf(path)>=0))return {kind:'ok'};
   for(i=0;i<ALLOW_PATHS.length;i++)if(ALLOW_PATHS[i].test(path))return {kind:'ok'};
   return {kind:'skip',reason:'not a website file'};
 }
@@ -148,7 +150,7 @@ function analyze(files){
     state.tree=t;
     return files.reduce(function(p,f){return p.then(function(rows){
       var c=classify(f.path);
-      if(c.kind!=='ok'){rows.push({path:f.path,status:c.kind,reason:c.reason,size:f.bytes.length});return rows;}
+      if(c.kind!=='ok'){rows.push({path:f.path,status:c.kind,reason:c.reason,size:f.bytes.length,bytes:f.bytes});return rows;}
       return gitSha(f.bytes).then(function(sha){var cur=t.map[f.path];rows.push({path:f.path,status:!cur?'new':cur===sha?'same':'changed',sha:sha,bytes:f.bytes,size:f.bytes.length,settings:SETTINGS_FILES.indexOf(f.path)>=0});return rows;});});},Promise.resolve([]));
   }).then(function(rows){
     var order={changed:0,new:1,same:2,protected:3,skip:4};rows.sort(function(a,b){return order[a.status]-order[b.status]||a.path.localeCompare(b.path);});
@@ -202,8 +204,9 @@ function render(){
   else{h='<table><tr><th></th><th>FILE</th><th>STATUS</th><th>SIZE</th></tr>';up.forEach(function(r,i){h+='<tr><td><input type="checkbox" data-i="'+rows.indexOf(r)+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"></td><td>'+esc(r.path)+(r.risky?' <span class="mini" style="color:#ff003c">⚠ your LIVE lock.json still contains passwords that anyone can read — replacing it removes them (ticked for you)</span>':(r.settings?' <span class="mini">(a settings file — unticked so it won\'t overwrite changes you made on GitHub)</span>':''))+'</td><td><span class="b '+r.status+'">'+r.status.toUpperCase()+'</span></td><td>'+(r.size/1024).toFixed(1)+' KB</td></tr>';});h+='</table>';}
   $('list').innerHTML=h;
   var other=rows.filter(function(r){return r.status!=='new'&&r.status!=='changed';});
-  $('skipped').innerHTML=other.length?'<details><summary>'+other.length+' files not being uploaded (click to see why)</summary><table>'+other.map(function(r){return '<tr><td>'+esc(r.path)+'</td><td><span class="b '+r.status+'">'+(r.status==='same'?'UP TO DATE':r.status.toUpperCase())+'</span></td><td class="mini">'+esc(r.reason||'identical to what is on GitHub')+'</td></tr>';}).join('')+'</table></details>':'';
+  $('skipped').innerHTML=other.length?'<details><summary>'+other.length+' files not being uploaded (click to see why — you can still tick "upload anyway" for one-off exceptions)</summary><table>'+other.map(function(r){return '<tr><td>'+esc(r.path)+'</td><td><span class="b '+r.status+'">'+(r.status==='same'?'UP TO DATE':r.status.toUpperCase())+'</span></td><td class="mini">'+esc(r.reason||'identical to what is on GitHub')+'</td>'+(r.status==='skip'?'<td><label class="mini"><input type="checkbox" data-s="'+rows.indexOf(r)+'" style="width:auto;margin:0"> upload anyway</label></td>':'<td></td>')+'</tr>';}).join('')+'</table></details>':'';
   Array.prototype.forEach.call($('list').querySelectorAll('input[type=checkbox]'),function(cb){cb.addEventListener('change',function(){rows[+cb.getAttribute('data-i')].pick=cb.checked;updBtn();});});
+  Array.prototype.forEach.call($('skipped').querySelectorAll('input[data-s]'),function(cb){cb.addEventListener('change',function(){rows[+cb.getAttribute('data-s')].pick=cb.checked;updBtn();});});
   var d=new Date().toISOString().slice(0,10);$('msg').value='Update '+up.filter(function(r){return r.pick;}).length+' file(s) from Claude — '+d;updBtn();
 }
 function updBtn(){var c=state.rows.filter(function(r){return r.pick;}).length;$('deployBtn').disabled=!c||state.busy;$('deployBtn').textContent='🚀 DEPLOY '+c+' FILE'+(c===1?'':'S')+' TO GITHUB';}

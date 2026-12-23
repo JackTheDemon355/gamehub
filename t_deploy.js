@@ -33,7 +33,7 @@ process.on('unhandledRejection',e=>{console.log('UNHANDLED:',e&&e.message||e);pr
  const c=p=>D.classify(p).kind;
  for(const [p,k] of [['index.html','ok'],['simon.html','ok'],['sitewide.js','ok'],['games.json','ok'],['version.json','ok'],['favicon.ico','ok'],['README.md','ok'],['.github/workflows/newsletter.yml','ok'],['archive/index.html','ok'],['lock.json','ok'],
    ['archive/pong.html','protected'],['google9be2bae2c0a345cd.html','protected'],['LICENSE','protected'],['Game Hub Main Logo.png','protected'],
-   ['supabase_setup.sql','skip'],['staffadmin.ts','skip'],['lockcheck.ts','skip'],['stripewebhook.ts','skip'],['staff-only/Playbook.docx','skip'],['staff-only/gamehub-deploy.html','skip'],['_dev/h.js','skip'],['_dev/t_lock_all.js','skip'],['platformer.html','skip'],['zombie.html','skip'],['galaxia-shooter.html','skip'],['gamehub-logo.svg','skip'],['notes.zip','skip'],['sub/page.html','skip'],['archive/other.html','skip'],['evil.exe','skip'],['../../etc/passwd','skip']])
+   ['supabase_setup.sql','skip'],['staffadmin.ts','skip'],['lockcheck.ts','skip'],['stripewebhook.ts','skip'],['staff-only/Playbook.docx','skip'],['staff-only/gamehub-deploy.html','skip'],['_dev/h.js','skip'],['_dev/t_lock_all.js','skip'],['platformer.html','skip'],['zombie.html','skip'],['galaxia-shooter.html','skip'],['gamehub-logo.svg','skip'],['notes.zip','skip'],['sub/page.html','skip'],['archive/other.html','skip'],['evil.exe','skip'],['../../etc/passwd','skip'],['auth.js','ok'],['t_panel.js','skip'],['t_lock_all.js','skip'],['h.js','skip'],['fakedb.js','skip'],['lock_v5.js','skip'],['tscheck.js','skip'],['gamehub-deploy.html','skip'],['staff-only/gamehub-deploy.html','skip'],['random.js','skip'],['data.json','skip'],['package.json','skip'],['notes.txt','skip'],['robots.txt','ok'],['status.html','ok'],['changelog.html','ok']])
    ok(`${p} → ${k}`,c(p)===k,c(p));
  console.log('CHANGE DETECTION MATCHES REAL GIT');
  const tmp='/tmp/gtest';fs.mkdirSync(tmp,{recursive:true});
@@ -85,5 +85,17 @@ process.on('unhandledRejection',e=>{console.log('UNHANDLED:',e&&e.message||e);pr
  S2=server({files:OLD});t=mk(S2);await sleep(60);await t.w.__DEPLOY.handleFiles([{path:'index.html',bytes:B('NEW')},{path:'snake.html',bytes:B('<h1>snake</h1>')}]);
  t.d.querySelector('#list input[type=checkbox]').click();ok('un-ticking a file removes it from the deploy',t.d.getElementById('deployBtn').textContent.includes('0 FILES')&&t.d.getElementById('deployBtn').disabled);
  t.w.confirm=()=>false;t.d.querySelector('#list input[type=checkbox]').click();t.d.getElementById('deployBtn').click();await sleep(150);ok('answering "Cancel" in the confirm box uploads nothing',Object.keys(S2.commits).length===1);
+
+ console.log('"UPLOAD ANYWAY" OVERRIDE');
+ {const S3=server({files:OLD});t=mk(S3);await sleep(60);const D3=t.w.__DEPLOY;
+  await D3.handleFiles([{path:'t_extra.js',bytes:B('console.log(1)')},{path:'index.html',bytes:B('NEW')},{path:'supabase_setup.sql',bytes:B('sql')}]);
+  ok('a blocked file is listed under "not uploaded" with a tick-box',D3.state.rows.find(r=>r.path==='t_extra.js').status==='skip'&&t.d.querySelectorAll('#skipped input[data-s]').length===2);
+  ok('blocked files are NOT ticked by default',D3.state.rows.filter(r=>r.pick).map(r=>r.path).join()==='index.html');
+  const cb=[...t.d.querySelectorAll('#skipped input[data-s]')].find(x=>D3.state.rows[+x.getAttribute('data-s')].path==='t_extra.js');cb.click();
+  ok('ticking "upload anyway" adds exactly that file to the deploy',D3.state.rows.filter(r=>r.pick).map(r=>r.path).sort().join()==='index.html,t_extra.js'&&/2 FILES/.test(t.d.getElementById('deployBtn').textContent));
+  t.d.getElementById('deployBtn').click();await sleep(400);
+  ok('…and it is uploaded; the unticked SQL file is not',S3.cur().has('t_extra.js')&&!S3.cur().has('supabase_setup.sql'));
+  const S4=server({files:OLD});t=mk(S4);await sleep(60);await t.w.__DEPLOY.handleFiles([{path:'archive/pong.html',bytes:B('HACK')}]);
+  ok('PROTECTED files get no "upload anyway" option at all',t.d.querySelectorAll('#skipped input[data-s]').length===0);}
  console.log(`\n`);done();
 })();

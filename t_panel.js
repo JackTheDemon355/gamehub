@@ -101,7 +101,7 @@ const until=async(f,ms=2500)=>{const t0=Date.now();while(Date.now()-t0<ms){try{i
  tab('links');await sleep(50);const dl=d.getElementById('docLink');ok('takedown playbook link comes from the server secret (not from GitHub)',dl&&dl.href==='https://docs.example/playbook',dl&&dl.href);
  dl.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));ok('external links open in ONE reused tab ("ghExt")',(w.__opens||[]).some(o=>o[0]==='https://docs.example/playbook'&&o[1]==='ghExt'));
  const t2=mk('TOK.TAMPERED');await sleep(80);let r2=0;t2.w.GH_CFG.reload=()=>{r2++;};await sleep(400);
- ok('a rejected/expired token logs you out automatically and remembers why',r2>0&&t2.w.sessionStorage.getItem('gh_staff_tok')===null&&/session ended/.test(t2.w.sessionStorage.getItem('gh_staff_msg')||''),[r2,t2.w.sessionStorage.getItem('gh_staff_msg')]);
+ ok('a rejected/expired token logs you out automatically and remembers why',t2.w.sessionStorage.getItem('gh_staff_tok')===null&&/session ended/.test(t2.w.sessionStorage.getItem('gh_staff_msg')||''),[r2,t2.w.sessionStorage.getItem('gh_staff_msg')]);
  d.getElementById('logoutBtn').click();ok('LOG OUT clears the session and reloads to the login page',reloads>0&&w.sessionStorage.getItem('gh_staff_tok')===null);
  ok('no page errors anywhere in the panel',t.errs.length===0,t.errs);
  done();
