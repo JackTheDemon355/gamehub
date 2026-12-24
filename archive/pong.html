@@ -336,97 +336,58 @@ document.getElementById('startBtn').onclick=()=>{overlay.style.display='none';ru
 requestAnimationFrame(loop);
 })();
 </script>
-  <script>
-  // ── GAME HUB LOCK SYSTEM v2 (AWST school hours + manual lock) ──
+<script>
+// ── LOCK ──
 (function(){
-  var PASSWORDS=['gamehub234','oscarmccumstie','user13579'];
-  function isSchoolHours(){
-    // AWST = UTC+8
-    var now=new Date();
-    var awst=new Date(now.getTime()+8*3600*1000);
-    var day=awst.getUTCDay(); // 0=Sun,6=Sat
-    if(day===0||day===6)return false; // weekend
-    var h=awst.getUTCHours(),m=awst.getUTCMinutes();
-    var mins=h*60+m;
-    return mins>=495&&mins<915; // 8:15=495, 15:15=915
+  // GAME HUB LOCK v5 — settings come from lock.json; PASSWORDS ARE CHECKED ON THE SERVER (nothing secret is in the site)
+  var FN='https://rxdkdylcfspmiljicwdd.supabase.co/functions/v1/lock-check';
+  var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4ZGtkeWxjZnNwbWlsamljd2RkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzNjQxMDAsImV4cCI6MjEwNTk0MDEwMH0.ifhyyUye28DlGEOcScRDz5lpFW_1soXjzPaS1PrMxmU';
+  function isSchoolHours(){var n=new Date(),a=new Date(n.getTime()+28800000),d=a.getUTCDay();if(d===0||d===6)return false;var m=a.getUTCHours()*60+a.getUTCMinutes();return m>=495&&m<915;}
+  function unlocked(){try{return sessionStorage.getItem('gh_lock_ok')==='1';}catch(e){return false;}}
+  function check(){
+    if(unlocked())return;
+    fetch('lock.json?nc='+Date.now()).then(function(r){return r.json();}).then(function(d){
+      d=d||{};
+      if(d.locked===true||(d.school_hours_lock===true&&isSchoolHours()))showLock(d.message||'Locked.');
+    }).catch(function(){});
   }
-  function checkLock(){
-    fetch('lock.json?_='+Date.now())
-      .then(function(r){return r.json();})
-      .then(function(d){
-        var locked=d.locked===true;
-        var schoolLock=d.school_hours_lock===true&&isSchoolHours();
-        if(locked||schoolLock){
-          var msg=d.message||'Games are currently locked.';
-          showLockScreen(msg,!locked&&schoolLock);
-        }
-      })
-      .catch(function(){
-        // No lock.json found — check school hours anyway with default message
-        if(isSchoolHours()){
-          showLockScreen('Games are locked during school hours (8:15am - 3:15pm AWST, Mon-Fri). Enter password to override.',true);
-        }
-      });
+  function verify(pw){
+    return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({password:pw})})
+      .then(function(r){return r.json().catch(function(){return {};});})
+      .then(function(j){return {ok:j.ok===true,err:j.error||'incorrect'};})
+      .catch(function(){return {ok:false,err:'network'};});
   }
-  function showLockScreen(msg,isTimeLock){
-    var div=document.createElement('div');
-    div.id='lockScreen';
-    div.style.cssText='position:fixed;inset:0;background:#03030c;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;color:#00fff2;text-align:center;gap:14px;padding:24px;';
-    var timeStr='';
-    if(isTimeLock){
-      var now=new Date();
-      var awst=new Date(now.getTime()+8*3600*1000);
-      var h=awst.getUTCHours(),m=awst.getUTCMinutes();
-      var ampm=h>=12?'PM':'AM';
-      var h12=h%12||12;
-      timeStr='<div style="font-size:11px;color:#39ff14;letter-spacing:2px;margin-top:4px">Current AWST time: '+h12+':'+(m<10?'0':'')+m+' '+ampm+'</div>';
-    }
-    div.innerHTML=
-      '<div style="font-size:clamp(26px,6vw,48px);color:#ff003c;letter-spacing:6px;text-shadow:0 0 16px #ff003c;font-weight:bold">LOCKED 🔒</div>'+
-      '<div style="font-size:13px;letter-spacing:2px;color:#888;max-width:460px;line-height:1.7">'+msg+'</div>'+
-      timeStr+
-      '<div style="font-size:11px;color:#334;letter-spacing:2px;margin-top:6px">Hold <span style="color:#00fff2">SHIFT</span> then press any key &nbsp;·&nbsp; Mobile: tap 3× quickly</div>';
-    document.body.appendChild(div);
-    document.body.style.overflow='hidden';
-    var shiftHeld=false;
-    function kd(e){
-      if(e.key==='Shift'){shiftHeld=true;return;}
-      if(shiftHeld){document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);promptPassword(div);}
-    }
-    function ku(e){if(e.key==='Shift')shiftHeld=false;}
+  function showLock(msg){
+    var el=document.createElement('div');
+    el.style.cssText='position:fixed;inset:0;background:#03030c;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Consolas,monospace;color:#00fff2;text-align:center;gap:14px;padding:24px;';
+    el.innerHTML='<div style="font-size:clamp(26px,6vw,46px);color:#ff003c;letter-spacing:6px;font-weight:bold;text-shadow:0 0 16px #ff003c">LOCKED 🔒</div><div id="lkMsg" style="font-size:13px;color:#888;max-width:460px;line-height:1.7"></div><div style="font-size:11px;color:#334">Hold SHIFT + any key · or tap 3×</div>';
+    el.querySelector('#lkMsg').textContent=msg;
+    document.body.appendChild(el);document.body.style.overflow='hidden';
+    var sh=false;
+    function kd(e){if(e.key==='Shift'){sh=true;return;}if(sh){document.removeEventListener('keydown',kd);ask(el);}}
     document.addEventListener('keydown',kd);
-    document.addEventListener('keyup',ku);
-    var tapCount=0,lastTap=0;
-    div.addEventListener('click',function(){
-      var now2=Date.now();if(now2-lastTap>700)tapCount=0;lastTap=now2;
-      if(++tapCount>=3){tapCount=0;promptPassword(div);}
-    });
+    document.addEventListener('keyup',function(e){if(e.key==='Shift')sh=false;});
+    var t=0,tc=0;
+    el.addEventListener('click',function(){var n=Date.now();if(n-t>700)tc=0;t=n;if(++tc>=3){tc=0;ask(el);}});
   }
-  function promptPassword(lockDiv){
-    lockDiv.innerHTML=
-      '<div style="font-size:clamp(22px,5vw,38px);color:#ffe600;letter-spacing:6px;text-shadow:0 0 14px #ffe600;font-weight:bold">PASSWORD 🔑</div>'+
-      '<div style="font-size:11px;color:#667;letter-spacing:2px">Admin or user password (case insensitive)</div>'+
-      '<input id="lpi" type="password" autocomplete="off" spellcheck="false" style="background:rgba(0,0,0,.65);border:2px solid rgba(0,255,242,.4);color:#fff;padding:13px 20px;font-family:Consolas,monospace;font-size:20px;letter-spacing:6px;border-radius:6px;outline:none;width:280px;text-align:center;" placeholder="••••••••">'+
-      '<button id="lpb" style="background:transparent;color:#00fff2;border:2px solid #00fff2;padding:11px 30px;font-family:Consolas,monospace;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer;margin-top:2px;">▶ UNLOCK</button>'+
-      '<div id="lpe" style="color:#ff003c;font-size:12px;letter-spacing:2px;min-height:18px;"></div>';
-    var inp=document.getElementById('lpi'),btn=document.getElementById('lpb'),err=document.getElementById('lpe');
-    inp.focus();
-    function attempt(){
-      var val=(inp.value||'').trim().toLowerCase();
-      if(PASSWORDS.map(function(p){return p.toLowerCase();}).indexOf(val)>=0){
-        lockDiv.remove();document.body.style.overflow='';
-      }else{
-        err.textContent='Incorrect password — try again';
-        inp.value='';inp.focus();
-        setTimeout(function(){err.textContent='';},2200);
-      }
+  function ask(el){
+    el.innerHTML='<div style="font-size:clamp(22px,5vw,34px);color:#ffe600;letter-spacing:6px;font-weight:bold">PASSWORD 🔑</div><input id="lpi" type="password" autocomplete="off" spellcheck="false" style="background:rgba(0,0,0,.65);border:2px solid rgba(0,255,242,.4);color:#fff;padding:13px 20px;font-family:Consolas,monospace;font-size:20px;letter-spacing:6px;border-radius:6px;outline:none;width:280px;max-width:90vw;text-align:center;" placeholder="••••••••"><button id="lpb" style="background:transparent;color:#00fff2;border:2px solid #00fff2;padding:11px 28px;font-family:Consolas,monospace;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer;margin-top:4px;">▶ UNLOCK</button><div id="lpe" style="color:#ff003c;font-size:12px;min-height:18px;"></div>';
+    var i=el.querySelector('#lpi'),b=el.querySelector('#lpb'),e=el.querySelector('#lpe'),busy=false;i.focus();
+    function go(){
+      if(busy||!i.value.trim())return;busy=true;e.style.color='#00fff2';e.textContent='Checking…';
+      verify(i.value).then(function(r){
+        busy=false;
+        if(r.ok){try{sessionStorage.setItem('gh_lock_ok','1');}catch(x){}el.remove();document.body.style.overflow='';return;}
+        e.style.color='#ff003c';
+        e.textContent=r.err==='network'?'Cannot reach the unlock server — try again':r.err==='locked'?'Too many tries — wait 10 minutes':r.err==='no_passwords'?'No passwords have been set yet (staff must add one)':'Incorrect';
+        i.value='';i.focus();setTimeout(function(){e.textContent='';},3500);
+      });
     }
-    btn.addEventListener('click',attempt);
-    inp.addEventListener('keydown',function(e){if(e.key==='Enter')attempt();});
+    b.addEventListener('click',go);
+    i.addEventListener('keydown',function(ev){if(ev.key==='Enter')go();});
   }
-  checkLock();
+  check();
 })();
-// ── END LOCK SYSTEM ──
 </script>
 </body>
 </html>
