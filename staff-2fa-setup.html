@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex,nofollow">
+<title>STAFF 2-STEP SETUP</title>
+<style>
+:root{--cy:#00fff2;--ye:#ffe600;--gr:#39ff14;--re:#ff003c;--ma:#ff2fd0;--su:#b9c4cc}*{box-sizing:border-box}
+body{margin:0;background:#03030c;color:#fff;font:14px/1.6 Consolas,'Courier New',monospace;background-image:radial-gradient(ellipse at 20% 0,#0a0a2e,transparent 55%)}
+#app{max-width:760px;margin:0 auto;padding:26px 16px 70px}h1{font-size:22px;letter-spacing:5px;color:var(--cy);margin:0 0 4px}.sub{color:var(--ma);letter-spacing:3px;font-size:11px;margin-bottom:18px}
+.card{background:rgba(255,255,255,.035);border:1px solid rgba(0,255,242,.18);border-radius:12px;padding:16px 18px;margin:0 0 14px}h2{font-size:12px;letter-spacing:3px;color:var(--ye);margin:0 0 8px}
+button{font:inherit;cursor:pointer;background:transparent;color:var(--cy);border:1px solid var(--cy);padding:9px 16px;border-radius:5px;letter-spacing:1px}button:hover:not(:disabled){background:var(--cy);color:#000}button:disabled{opacity:.4}
+input{font:inherit;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(0,255,242,.35);border-radius:5px;padding:10px;width:100%;letter-spacing:6px;text-align:center;font-size:20px}
+.secret{font-size:20px;letter-spacing:3px;color:var(--gr);word-break:break-all;background:rgba(0,0,0,.45);padding:12px;border-radius:8px;margin:8px 0}.mini{font-size:12px;color:var(--su)}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#live{font-size:34px;letter-spacing:10px;color:var(--ye);text-align:center;margin:6px 0}#res{min-height:22px;text-align:center;font-size:15px;margin-top:8px}.ok{color:var(--gr)}.bad{color:var(--re)}ol{padding-left:20px}li{margin:4px 0}code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:3px}[hidden]{display:none!important}
+</style></head><body><div id="app">
+<h1>🔐 STAFF 2-STEP LOGIN SETUP</h1><div class="sub">MAKE THE SECRET · ADD IT TO YOUR PHONE · TEST IT · THEN SAVE IT IN SUPABASE</div>
+<div class="card"><h2>1 · MAKE YOUR SECRET</h2><button id="gen">🎲 GENERATE A NEW SECRET</button>
+<div id="box" hidden><div class="secret" id="secret"></div><div class="mini" id="grouped"></div><div class="row"><button id="copy">📋 COPY SECRET</button></div>
+<div class="mini">This page works entirely on your computer. The secret is never sent anywhere, and it is not stored — if you close the page, generate a new one.</div></div></div>
+<div class="card" id="s2" hidden><h2>2 · ADD IT TO YOUR PHONE</h2><ol><li>Open an authenticator app (Google Authenticator, Microsoft Authenticator, Authy…).</li><li>Tap <b>+</b> → <b>Enter a setup key</b> (or "manual entry").</li><li>Account name: <code>Game Hub Staff</code> · Key: the secret above · Type: <b>Time based</b>.</li></ol></div>
+<div class="card" id="s3" hidden><h2>3 · TEST IT BEFORE YOU SAVE (so you can never lock yourself out)</h2>
+<div class="mini">This is the code your phone SHOULD show right now:</div><div id="live">------</div><div class="mini" id="timer"></div>
+<div class="mini" style="margin-top:10px">Type the code your phone shows:</div><input id="try" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><div id="res"></div></div>
+<div class="card" id="s4" hidden><h2>4 · SAVE IT IN SUPABASE</h2><ol><li>Supabase → <b>Edge Functions</b> → <b>Secrets</b> → add a secret named <code>STAFF_TOTP_SECRET</code>.</li><li>Paste the secret <b>exactly</b> (no spaces) → Save.</li><li>Next time you sign in at <code>staff.html</code>, it asks for your password and then the 6-digit code.</li></ol>
+<div class="mini"><b>Locked out?</b> Delete the <code>STAFF_TOTP_SECRET</code> secret in Supabase and 2-step login turns off again.</div></div>
+</div>
+<script>
+(function(){
+'use strict';
+var A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',$=function(i){return document.getElementById(i);},secret='';
+function b32encode(bytes){var bits=0,val=0,out='';for(var i=0;i<bytes.length;i++){val=(val<<8)|bytes[i];bits+=8;while(bits>=5){out+=A[(val>>>(bits-5))&31];bits-=5;}}if(bits>0)out+=A[(val<<(5-bits))&31];return out;}
+function b32decode(s){s=s.replace(/=+$/,'').replace(/\s+/g,'').toUpperCase();var bits=0,val=0,out=[];for(var i=0;i<s.length;i++){var x=A.indexOf(s[i]);if(x<0)throw new Error('bad base32');val=(val<<5)|x;bits+=5;if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8;}}return new Uint8Array(out);}
+function totpAt(sec,ms){
+  return crypto.subtle.importKey('raw',b32decode(sec),{name:'HMAC',hash:'SHA-1'},false,['sign']).then(function(k){
+    var c=Math.floor(ms/30000),buf=new ArrayBuffer(8),dv=new DataView(buf);dv.setUint32(0,Math.floor(c/4294967296));dv.setUint32(4,c>>>0);
+    return crypto.subtle.sign('HMAC',k,buf);}).then(function(sig){var h=new Uint8Array(sig),o=h[19]&15,code=((h[o]&0x7f)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3];return String(code%1000000).padStart(6,'0');});
+}
+function gen(){var b=new Uint8Array(20);crypto.getRandomValues(b);return b32encode(b);}
+function show(){
+  $('secret').textContent=secret;$('grouped').textContent='(in groups of 4 for reading: '+secret.match(/.{1,4}/g).join(' ')+')';
+  ['box','s2','s3','s4'].forEach(function(i){$(i).hidden=false;});$('res').textContent='';$('try').value='';tick();
+}
+function tick(){if(!secret)return;totpAt(secret,Date.now()).then(function(c){$('live').textContent=c.slice(0,3)+' '+c.slice(3);$('timer').textContent='changes in '+(30-Math.floor(Date.now()/1000)%30)+' s';});}
+$('gen').addEventListener('click',function(){secret=gen();show();});
+$('copy').addEventListener('click',function(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(secret).then(function(){$('copy').textContent='✔ COPIED';setTimeout(function(){$('copy').textContent='📋 COPY SECRET';},1500);});else prompt('Copy this secret:',secret);});
+$('try').addEventListener('input',function(){
+  var v=$('try').value.replace(/\D/g,'');if(v.length<6){$('res').textContent='';return;}
+  Promise.all([-30000,0,30000].map(function(d){return totpAt(secret,Date.now()+d);})).then(function(cs){
+    var good=cs.indexOf(v)>=0;$('res').className=good?'ok':'bad';$('res').textContent=good?'✔ MATCH — your phone and this secret agree. Safe to save it in Supabase.':'✖ No match. Re-check the key you typed into the app, and that the type is "Time based".';});
+});
+setInterval(tick,1000);
+window.__TOTP={b32encode:b32encode,b32decode:b32decode,totpAt:totpAt,gen:gen};
+})();
+</script></body></html>
