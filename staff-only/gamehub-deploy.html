@@ -35,11 +35,15 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--su)}ol{padding-left:20px
 <div id="drop"><b>⬇ Drop Claude's "Download all" .zip here</b><div class="mini">…or loose files / a whole folder. Or click to choose.</div></div>
 <input id="picker" type="file" multiple hidden><div id="dropMsg"></div></section>
 
-<section class="card" id="review" hidden><h2>2 · CHECK WHAT WILL CHANGE</h2><div id="summary"></div><div id="list"></div><div id="skipped"></div></section>
+<section class="card" id="review" hidden><h2>2 · CHECK WHAT WILL CHANGE</h2><div id="summary"></div><label class="mini" style="display:block;margin:8px 0"><input type="checkbox" id="forceAll" style="width:auto;margin:0"> Also re-upload files that are already up to date (they are replaced in place — nothing new is created)</label><div id="list"></div><div id="skipped"></div></section>
 
 <section class="card" id="deploySec" hidden><h2>3 · DEPLOY</h2>
 <label>COMMIT MESSAGE</label><input id="msg"><div class="row"><button id="deployBtn" class="go">🚀 DEPLOY TO GITHUB</button><button id="recheck">↻ CHECK AGAIN</button></div>
 <div class="prog" id="prog" hidden><i id="progBar"></i></div><div id="deployMsg"></div></section>
+
+<section class="card" id="cleanSec"><h2>4 · CLEAN UP GITHUB <span class="mini">(optional — finds junk, empty files, duplicates and old files already on GitHub)</span></h2>
+<div class="row"><button id="scanBtn">🔍 SCAN GITHUB FOR JUNK</button></div><div id="scanMsg"></div><div id="junkList"></div>
+<div id="junkAct" hidden><label>TYPE <b>DELETE</b> TO UNLOCK THE BUTTON</label><input id="delWord" placeholder="DELETE" autocomplete="off"><div class="row"><button id="delBtn" class="bad" disabled>🗑 DELETE 0 FILES</button></div><div class="mini">Your protected files (classic Pong, Google file, logo, LICENSE, sponsor settings) and images your pages use are never listed. Deleted files can be restored from GitHub's history.</div></div><div id="delMsg"></div></section>
 </div>
 <script>/*!
 
@@ -59,7 +63,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 'use strict';
 /* ============ RULES — edit these lists if you ever want different behaviour ============ */
 var ALLOW_ROOT=/^[A-Za-z0-9_.-]+\.(html|ico|png|svg|webp|jpg|jpeg|gif|css|webmanifest)$/i;   // pages + images
-var ALLOW_FILES=['sitewide.js','auth.js','games.json','version.json','lock.json','README.md','robots.txt'];   // the ONLY .js / .json / .md / .txt files that belong on the site
+var ALLOW_FILES=['sitewide.js','auth.js','games.json','version.json','lock.json','README.md','robots.txt','sitemap.xml'];   // the ONLY .js / .json / .md / .txt files that belong on the site
 var ALLOW_PATHS=[/^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/,/^archive\/index\.html$/];                                        // the newsletter workflow
 var NEVER_UPLOAD=[                                                                                         // things that are NOT for GitHub
   [/^t_[A-Za-z0-9_]+\.js$/i,'test script (developer file)'],[/^(h|fakedb|tscheck|lock_v5)\.js$/i,'developer test helper'],[/(^|\/)gamehub-deploy\.html$/i,'the staff-only deploy tool itself'],
@@ -67,14 +71,24 @@ var NEVER_UPLOAD=[                                                              
   [/\.ts$/i,'Supabase Edge Function code — paste it into Supabase, not GitHub'],
   [/\.docx?$/i,'private document'],[/\.zip$/i,'archive'],[/^staff-only\//i,'staff-only (private)'],[/^_dev\//i,'developer files'],[/^work\//i,'developer files'],
   [/^(platformer|zombie|galaxia-shooter)\.html$/i,'old leftover file, not part of the site'],[/^gamehub-logo\.svg$/i,'old leftover file']];
-var PROTECTED=[[/^archive\/pong\.html$/i,'protected — your classic Pong is never touched'],[/^google[0-9a-f]+\.html$/i,'protected — Google verification file'],[/^LICENSE$/i,'protected'],[/^CNAME$/i,'protected'],[/^Game Hub Main Logo\.png$/i,'protected — your logo']];
+var PROTECTED=[[/^archive\/pong\.html$/i,'protected — your classic Pong is never touched'],[/^google[0-9a-f]+\.html$/i,'protected — Google verification file'],[/^LICENSE$/i,'protected'],[/^CNAME$/i,'protected'],[/^Game Hub Main Logo\.png$/i,'protected — your logo'],[/^\.github\/FUNDING\.yml$/i,'protected — your sponsor settings']];
 var SETTINGS_FILES=['lock.json'];   // unticked by default: your live copy may hold passwords you changed in the staff panel
 /* ====================================================================================== */
+/* Downloads can arrive with FLATTENED names (folders turned into underscores). This puts them back. */
+var FLAT_PREFIX='mnt_user-data_outputs_';
+var FLAT_DIRS=[['.github_workflows_','.github/workflows/'],['.github_','.github/'],['archive_','archive/'],['staff-only_','staff-only/'],['_dev_','_dev/']];
+var FLAT_NAMES={'newsletter.yml':'.github/workflows/newsletter.yml'};
+function fixPath(p){
+  var had=p.indexOf(FLAT_PREFIX)===0;if(had)p=p.slice(FLAT_PREFIX.length);
+  if(had&&p.indexOf('/')<0){for(var i=0;i<FLAT_DIRS.length;i++){if(p.indexOf(FLAT_DIRS[i][0])===0&&p.length>FLAT_DIRS[i][0].length){p=FLAT_DIRS[i][1]+p.slice(FLAT_DIRS[i][0].length);break;}}}
+  if(FLAT_NAMES[p])p=FLAT_NAMES[p];
+  return p;
+}
 var $=function(i){return document.getElementById(i);};
 var CFG_KEY='gh_deploy_cfg';
 var cfg={token:'',repo:'JackTheDemon355/gamehub',branch:'main'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'));}catch(e){}
-var state={files:[],rows:[],tree:null,busy:false};
+var state={files:[],rows:[],tree:null,busy:false,renamed:[],junk:[]};
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');}
@@ -108,7 +122,7 @@ function gh(method,path,body){
 }
 function fetchTree(){
   return gh('GET','/repos/'+cfg.repo+'/git/trees/'+encodeURIComponent(cfg.branch)+'?recursive=1').then(function(t){
-    var map={};(t.tree||[]).forEach(function(x){if(x.type==='blob')map[x.path]=x.sha;});return {map:map,truncated:!!t.truncated};});
+    var map={},sizes={};(t.tree||[]).forEach(function(x){if(x.type==='blob'){map[x.path]=x.sha;sizes[x.path]=x.size||0;}});return {map:map,sizes:sizes,truncated:!!t.truncated};});
 }
 
 /* ---------- reading what was dropped ---------- */
@@ -145,13 +159,14 @@ function toFiles(inputs){   // [{file,path}] → [{path,bytes}] (unzipping any .
 
 /* ---------- compare with GitHub ---------- */
 function analyze(files){
-  state.files=files;
+  state.files=files;var seen={};
   return fetchTree().then(function(t){
     state.tree=t;
     return files.reduce(function(p,f){return p.then(function(rows){
       var c=classify(f.path);
       if(c.kind!=='ok'){rows.push({path:f.path,status:c.kind,reason:c.reason,size:f.bytes.length,bytes:f.bytes});return rows;}
-      return gitSha(f.bytes).then(function(sha){var cur=t.map[f.path];rows.push({path:f.path,status:!cur?'new':cur===sha?'same':'changed',sha:sha,bytes:f.bytes,size:f.bytes.length,settings:SETTINGS_FILES.indexOf(f.path)>=0});return rows;});});},Promise.resolve([]));
+      if(f.bytes.length===0){rows.push({path:f.path,status:'skip',reason:'empty file (0 bytes) — not uploaded',size:0,bytes:f.bytes});return rows;}
+      return gitSha(f.bytes).then(function(sha){var cur=t.map[f.path];var row={path:f.path,status:!cur?'new':cur===sha?'same':'changed',sha:sha,bytes:f.bytes,size:f.bytes.length,settings:SETTINGS_FILES.indexOf(f.path)>=0};if(seen[sha]&&seen[sha]!==f.path)row.note='identical content to '+seen[sha]+' in this download';else seen[sha]=f.path;rows.push(row);return rows;});});},Promise.resolve([]));
   }).then(function(rows){
     var order={changed:0,new:1,same:2,protected:3,skip:4};rows.sort(function(a,b){return order[a.status]-order[b.status]||a.path.localeCompare(b.path);});
     state.rows=rows;rows.forEach(function(r){r.pick=(r.status==='new'||r.status==='changed')&&!r.settings;});return checkLock(rows);});
@@ -201,10 +216,10 @@ function render(){
   var up=rows.filter(function(r){return r.status==='new'||r.status==='changed';});
   var h='';
   if(!up.length)h='<div class="msg ok">Everything in this download is already on GitHub. Nothing to do. ✓</div>';
-  else{h='<table><tr><th></th><th>FILE</th><th>STATUS</th><th>SIZE</th></tr>';up.forEach(function(r,i){h+='<tr><td><input type="checkbox" data-i="'+rows.indexOf(r)+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"></td><td>'+esc(r.path)+(r.risky?' <span class="mini" style="color:#ff003c">⚠ your LIVE lock.json still contains passwords that anyone can read — replacing it removes them (ticked for you)</span>':(r.settings?' <span class="mini">(a settings file — unticked so it won\'t overwrite changes you made on GitHub)</span>':''))+'</td><td><span class="b '+r.status+'">'+r.status.toUpperCase()+'</span></td><td>'+(r.size/1024).toFixed(1)+' KB</td></tr>';});h+='</table>';}
+  else{h='<table><tr><th></th><th>FILE</th><th>STATUS</th><th>SIZE</th></tr>';up.forEach(function(r,i){h+='<tr><td><input type="checkbox" data-i="'+rows.indexOf(r)+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"></td><td>'+esc(r.path)+(r.note?' <span class="mini" style="color:#ffe600">⚠ '+esc(r.note)+'</span>':'')+(r.risky?' <span class="mini" style="color:#ff003c">⚠ your LIVE lock.json still contains passwords that anyone can read — replacing it removes them (ticked for you)</span>':(r.settings?' <span class="mini">(a settings file — unticked so it won\'t overwrite changes you made on GitHub)</span>':''))+'</td><td><span class="b '+r.status+'">'+r.status.toUpperCase()+'</span></td><td>'+(r.size/1024).toFixed(1)+' KB</td></tr>';});h+='</table>';}
   $('list').innerHTML=h;
   var other=rows.filter(function(r){return r.status!=='new'&&r.status!=='changed';});
-  $('skipped').innerHTML=other.length?'<details><summary>'+other.length+' files not being uploaded (click to see why — you can still tick "upload anyway" for one-off exceptions)</summary><table>'+other.map(function(r){return '<tr><td>'+esc(r.path)+'</td><td><span class="b '+r.status+'">'+(r.status==='same'?'UP TO DATE':r.status.toUpperCase())+'</span></td><td class="mini">'+esc(r.reason||'identical to what is on GitHub')+'</td>'+(r.status==='skip'?'<td><label class="mini"><input type="checkbox" data-s="'+rows.indexOf(r)+'" style="width:auto;margin:0"> upload anyway</label></td>':'<td></td>')+'</tr>';}).join('')+'</table></details>':'';
+  $('skipped').innerHTML=other.length?'<details><summary>'+other.length+' files not being uploaded (click to see why — you can still tick "upload anyway" / "re-upload anyway")</summary><table>'+other.map(function(r){return '<tr><td>'+esc(r.path)+'</td><td><span class="b '+r.status+'">'+(r.status==='same'?'UP TO DATE':r.status.toUpperCase())+'</span></td><td class="mini">'+esc(r.reason||'identical to what is on GitHub')+'</td>'+((r.status==='skip'||r.status==='same')?'<td><label class="mini"><input type="checkbox" data-s="'+rows.indexOf(r)+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"> '+(r.status==='same'?'re-upload anyway':'upload anyway')+'</label></td>':'<td></td>')+'</tr>';}).join('')+'</table></details>':'';
   Array.prototype.forEach.call($('list').querySelectorAll('input[type=checkbox]'),function(cb){cb.addEventListener('change',function(){rows[+cb.getAttribute('data-i')].pick=cb.checked;updBtn();});});
   Array.prototype.forEach.call($('skipped').querySelectorAll('input[data-s]'),function(cb){cb.addEventListener('change',function(){rows[+cb.getAttribute('data-s')].pick=cb.checked;updBtn();});});
   var d=new Date().toISOString().slice(0,10);$('msg').value='Update '+up.filter(function(r){return r.pick;}).length+' file(s) from Claude — '+d;updBtn();
@@ -213,20 +228,99 @@ function updBtn(){var c=state.rows.filter(function(r){return r.pick;}).length;$(
 function handleFiles(files){
   if(!cfg.token){msg($('dropMsg'),'err','Add your GitHub token in Setup first (one time).');return Promise.resolve();}
   if(!files.length){msg($('dropMsg'),'err','No files found in what you dropped.');return Promise.resolve();}
+  state.renamed=[];
+  files=files.map(function(f){var o=norm(f.path),np=fixPath(o);if(np!==o)state.renamed.push([o,np]);return {path:np,bytes:f.bytes};});
   msg($('dropMsg'),'info','Comparing '+files.length+' files with GitHub…');
-  return analyze(files).then(function(){msg($('dropMsg'),'ok','Read '+files.length+' files.');render();}).catch(function(e){msg($('dropMsg'),'err',esc(e.message));});
+  return analyze(files).then(function(){
+    var note=state.renamed.length?'<br><span class="mini">Fixed '+state.renamed.length+' flattened file name(s): '+state.renamed.slice(0,4).map(function(x){return esc(x[0])+' → <b>'+esc(x[1])+'</b>';}).join(' · ')+(state.renamed.length>4?' …':'')+'</span>':'';
+    $('forceAll').checked=false;msg($('dropMsg'),'ok','Read '+files.length+' files.'+note);render();
+  }).catch(function(e){msg($('dropMsg'),'err',esc(e.message));});
 }
 function doDeploy(){
   var picked=state.rows.filter(function(r){return r.pick;});
   if(!picked.length)return Promise.resolve();
+  var real=picked.filter(function(r){return r.status==='new'||r.status==='changed';}).length,resent=picked.length-real;
   if(!window.confirm('Upload '+picked.length+' file(s) to '+cfg.repo+' ('+cfg.branch+') as ONE commit?\n\nNothing gets deleted. You can undo it later from GitHub.'))return Promise.resolve();
   state.busy=true;updBtn();$('prog').hidden=false;$('progBar').style.width='2%';$('deployMsg').innerHTML='';
   return deploy(state.rows,$('msg').value.trim()||'Update from Claude',function(f,t){$('progBar').style.width=Math.round(f*100)+'%';}).then(function(r){
-    msg($('deployMsg'),'ok','✅ <b>Deployed '+r.count+' file(s)</b> in one commit. GitHub Pages rebuilds the site in about a minute.<br><a href="'+esc(r.url)+'" target="_blank" rel="noopener">View the commit</a> · <a href="https://'+esc(cfg.repo.split('/')[0].toLowerCase())+'.github.io/'+esc(cfg.repo.split('/')[1])+'/status.html" target="_blank" rel="noopener">Open the Status page to verify</a> · <a href="https://github.com/'+esc(cfg.repo)+'/actions" target="_blank" rel="noopener">Watch the build</a><br><span class="mini">To undo: open the commit on GitHub → "Revert".</span>');
-    state.rows.forEach(function(x){if(x.pick){x.status='same';x.pick=false;}});render();
+    msg($('deployMsg'),'ok','✅ <b>Deployed '+r.count+' file(s)</b>'+(resent?' ('+real+' changed, '+resent+' re-sent unchanged and replaced in place)':'')+' in one commit. GitHub Pages rebuilds the site in about a minute.<br><a href="'+esc(r.url)+'" target="_blank" rel="noopener">View the commit</a> · <a href="https://'+esc(cfg.repo.split('/')[0].toLowerCase())+'.github.io/'+esc(cfg.repo.split('/')[1])+'/status.html" target="_blank" rel="noopener">Open the Status page to verify</a> · <a href="https://github.com/'+esc(cfg.repo)+'/actions" target="_blank" rel="noopener">Watch the build</a><br><span class="mini">To undo: open the commit on GitHub → "Revert".</span>');
+    state.rows.forEach(function(x){if(x.pick){x.status='same';x.pick=false;}});$('forceAll').checked=false;render();
   }).catch(function(e){msg($('deployMsg'),'err','❌ '+esc(e.message));}).then(function(){state.busy=false;$('prog').hidden=true;updBtn();});
 }
 function recheck(){return state.files.length?handleFiles(state.files):Promise.resolve();}
+
+/* ---------- clean-up: find junk that is already on GitHub, and delete it (only when you say so) ---------- */
+var CLEAN_PROTECT=[/^archive\/pong\.html$/i,/^google[0-9a-f]+\.html$/i,/^LICENSE$/i,/^CNAME$/i,/^Game Hub Main Logo\.png$/i,/^README\.md$/i,/^favicon\.ico$/i,/^404\.html$/i,/^\.github\/FUNDING\.yml$/i,/^\.nojekyll$/i,/^\.gitignore$/i,/^\.gitattributes$/i];
+var MANGLED=/^mnt_user-data_outputs_|\(\d+\)(\.[A-Za-z0-9]+)?$|^copy of |[ _-]copy(\.[A-Za-z0-9]+)?$/i;
+function usedRefs(){
+  var set={};
+  function add(u){u=norm(String(u).split('#')[0].split('?')[0]).replace(/^\.\.\//,'');try{u=decodeURIComponent(u);}catch(e){}set[u]=1;}
+  state.files.forEach(function(f){if(!/\.(html|js|css|md)$/i.test(f.path))return;var s=new TextDecoder().decode(f.bytes);
+    s.replace(/(?:href|src)\s*=\s*["']([^"'#?]+)/g,function(m,u){if(!/^(https?:|mailto:|data:|javascript:|\/\/)/.test(u))add(u);return m;});
+    s.replace(/url\(\s*["']?([^"')]+)/g,function(m,u){if(!/^(https?:|data:)/.test(u))add(u);return m;});});
+  return set;
+}
+function scanRepo(){
+  return fetchTree().then(function(t){
+    var paths=Object.keys(t.map),bundle={},used=usedRefs();
+    state.files.forEach(function(f){bundle[f.path]=1;});
+    var fullRelease=!!bundle['version.json'];
+    var bySha={};paths.forEach(function(p){(bySha[t.map[p]]=bySha[t.map[p]]||[]).push(p);});
+    var out=[];
+    function flag(p,reason,tick){out.push({path:p,reason:reason,pick:tick,size:t.sizes[p]||0});}
+    paths.forEach(function(p){
+      if(CLEAN_PROTECT.some(function(re){return re.test(p);}))return;
+      if(bundle[p]&&classify(p).kind==='ok')return;
+      if(used[p])return;
+      var size=t.sizes[p]||0,dev=null,i;
+      if(MANGLED.test(p.split('/').pop())||MANGLED.test(p)){flag(p,'wrongly-named copy (its name got mangled when it was downloaded)',true);return;}
+      if(size===0&&!/\.gitkeep$/.test(p)){flag(p,'empty file (0 bytes)',true);return;}
+      for(i=0;i<NEVER_UPLOAD.length;i++)if(NEVER_UPLOAD[i][0].test(p)){dev=NEVER_UPLOAD[i][1];break;}
+      if(dev){flag(p,'should not be public — '+dev,true);return;}
+      var twins=(bySha[t.map[p]]||[]).filter(function(q){return q!==p;});
+      if(twins.length){
+        var keep=twins.filter(function(q){return bundle[q]||(q.indexOf('/')>0&&p.indexOf('/')<0);});
+        if(keep.length)flag(p,'duplicate — exactly the same as '+keep[0],true);else flag(p,'duplicate — exactly the same as '+twins[0]+' (you decide which to keep)',false);
+        return;
+      }
+      if(fullRelease&&p.indexOf('/')<0&&/\.(html|js|json|css|md|txt)$/i.test(p)&&!bundle[p])flag(p,'old file — not part of the version you dropped, and nothing links to it',false);
+    });
+    out.sort(function(a,b){return (b.pick-a.pick)||a.path.localeCompare(b.path);});
+    state.junk=out;return out;
+  });
+}
+function deleteFiles(paths,message){
+  var bad=paths.filter(function(p){return CLEAN_PROTECT.some(function(re){return re.test(p);})||(state.files.some(function(f){return f.path===p;})&&classify(p).kind==='ok');});
+  if(bad.length)return Promise.reject(new Error('Refusing to delete protected or in-use files: '+bad.join(', ')));
+  if(paths.length>200)return Promise.reject(new Error('Too many files at once (max 200) — delete in batches.'));
+  var headSha,baseTree;
+  return fetchTree().then(function(t){
+    var gone=paths.filter(function(p){return !t.map[p];});if(gone.length)throw new Error('Not on GitHub (already deleted?): '+gone.join(', '));
+    return gh('GET','/repos/'+cfg.repo+'/git/ref/heads/'+encodeURIComponent(cfg.branch));})
+  .then(function(r){headSha=r.object.sha;return gh('GET','/repos/'+cfg.repo+'/git/commits/'+headSha);})
+  .then(function(c){baseTree=c.tree.sha;return gh('POST','/repos/'+cfg.repo+'/git/trees',{base_tree:baseTree,tree:paths.map(function(p){return {path:p,mode:'100644',type:'blob',sha:null};})});})
+  .then(function(t){return gh('POST','/repos/'+cfg.repo+'/git/commits',{message:message,tree:t.sha,parents:[headSha]});})
+  .then(function(c){return gh('PATCH','/repos/'+cfg.repo+'/git/refs/heads/'+encodeURIComponent(cfg.branch),{sha:c.sha,force:false}).then(function(){return {sha:c.sha,url:c.html_url||('https://github.com/'+cfg.repo+'/commit/'+c.sha),count:paths.length};});});
+}
+function updDel(){var n=state.junk.filter(function(r){return r.pick;}).length,okk=$('delWord').value.trim()==='DELETE'&&n>0&&!state.busy;$('delBtn').disabled=!okk;$('delBtn').textContent='🗑 DELETE '+n+' FILE'+(n===1?'':'S');}
+function renderJunk(){
+  var J=state.junk;
+  if(!J.length){$('junkList').innerHTML='<div class="msg ok">GitHub looks clean — no junk, empty files or duplicates found. ✓</div>';$('junkAct').hidden=true;return;}
+  var h='<div class="msg info">Found <b>'+J.length+'</b> file(s) that probably should not be on GitHub. Ticked ones are clear-cut; unticked ones need your judgement.</div><table><tr><th></th><th>FILE</th><th>WHY</th><th>SIZE</th></tr>';
+  J.forEach(function(r,i){h+='<tr><td><input type="checkbox" data-j="'+i+'"'+(r.pick?' checked':'')+' style="width:auto;margin:0"></td><td>'+esc(r.path)+'</td><td class="mini">'+esc(r.reason)+'</td><td>'+(r.size/1024).toFixed(1)+' KB</td></tr>';});
+  $('junkList').innerHTML=h+'</table>';$('junkAct').hidden=false;
+  Array.prototype.forEach.call($('junkList').querySelectorAll('input[data-j]'),function(cb){cb.addEventListener('change',function(){J[+cb.getAttribute('data-j')].pick=cb.checked;updDel();});});
+  updDel();
+}
+function doDelete(){
+  var picks=state.junk.filter(function(r){return r.pick;}).map(function(r){return r.path;});if(!picks.length)return Promise.resolve();
+  if(!window.confirm('Permanently DELETE these '+picks.length+' file(s) from '+cfg.repo+'?\n\n'+picks.slice(0,12).join('\n')+(picks.length>12?'\n…and '+(picks.length-12)+' more':'')+'\n\nThey can be restored from GitHub history (open the commit → Revert).'))return Promise.resolve();
+  state.busy=true;updDel();$('delMsg').innerHTML='';
+  return deleteFiles(picks,'Clean up: remove '+picks.length+' junk file(s)').then(function(r){
+    msg($('delMsg'),'ok','🗑 Deleted <b>'+r.count+'</b> file(s) in one commit. <a href="'+esc(r.url)+'" target="_blank" rel="noopener">View the commit</a> · <span class="mini">To undo: open the commit → "Revert".</span>');
+    $('delWord').value='';return scanRepo().then(renderJunk);
+  }).catch(function(e){msg($('delMsg'),'err','❌ '+esc(e.message));}).then(function(){state.busy=false;updDel();});
+}
 
 $('token').value=cfg.token;$('repo').value=cfg.repo;$('branch').value=cfg.branch;setupState();
 $('saveCfg').addEventListener('click',testConn);
@@ -237,7 +331,10 @@ var drop=$('drop');
 drop.addEventListener('drop',function(e){collect(e.dataTransfer).then(toFiles).then(handleFiles).catch(function(x){msg($('dropMsg'),'err',esc(x.message));});});
 drop.addEventListener('click',function(){$('picker').click();});
 $('picker').addEventListener('change',function(e){collect({files:e.target.files}).then(toFiles).then(handleFiles).catch(function(x){msg($('dropMsg'),'err',esc(x.message));});});
+$('forceAll').addEventListener('change',function(){state.rows.forEach(function(r){if(r.status==='same')r.pick=$('forceAll').checked;});render();});
+$('scanBtn').addEventListener('click',function(){if(!cfg.token){msg($('scanMsg'),'err','Add your GitHub token in Setup first.');return;}msg($('scanMsg'),'info','Scanning '+esc(cfg.repo)+'…');scanRepo().then(function(){msg($('scanMsg'),'ok','Scan finished.');renderJunk();}).catch(function(e){msg($('scanMsg'),'err',esc(e.message));});});
+$('delWord').addEventListener('input',updDel);$('delBtn').addEventListener('click',doDelete);
 $('deployBtn').addEventListener('click',doDeploy);$('recheck').addEventListener('click',recheck);
-window.__DEPLOY={classify:classify,gitSha:gitSha,analyze:analyze,deploy:deploy,readZip:readZip,stripRoot:stripRoot,handleFiles:handleFiles,doDeploy:doDeploy,testConn:testConn,state:state,cfg:cfg,rules:{SETTINGS_FILES:SETTINGS_FILES}};
+window.__DEPLOY={fixPath:fixPath,scanRepo:scanRepo,deleteFiles:deleteFiles,renderJunk:renderJunk,doDelete:doDelete,classify:classify,gitSha:gitSha,analyze:analyze,deploy:deploy,readZip:readZip,stripRoot:stripRoot,handleFiles:handleFiles,doDeploy:doDeploy,testConn:testConn,state:state,cfg:cfg,rules:{SETTINGS_FILES:SETTINGS_FILES}};
 })();
 </script></body></html>
